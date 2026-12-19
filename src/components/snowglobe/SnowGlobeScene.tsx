@@ -42,11 +42,11 @@ function createEngravingTexture(caption: string): THREE.CanvasTexture {
     ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
     ctx.shadowBlur = 10;
     ctx.shadowOffsetY = 5;
-    ctx.font = '400 94px "Berkshire Swash", Georgia, serif';
+    ctx.font = '400 80px "Berkshire Swash", Georgia, serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const label = caption.trim() || 'Happy Holidays 2026';
-    ctx.fillText(label, canvas.width * 0.5, canvas.height * 0.54, canvas.width * 0.42);
+    ctx.fillText(label, canvas.width * 0.5, canvas.height * 0.54, canvas.width * 0.31);
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -88,6 +88,8 @@ function createSnowflakeSprite(): THREE.CanvasTexture {
   return tex;
 }
 
+const MAX_SNOW_COUNT = 360;
+
 function FallingSnow({
   intensity,
   shakeImpulseRef,
@@ -95,19 +97,22 @@ function FallingSnow({
   intensity: number;
   shakeImpulseRef: React.MutableRefObject<number>;
 }) {
-  const count = Math.round(180 * Math.max(0.35, Math.min(2, intensity)));
+  const activeCount = Math.min(
+    MAX_SNOW_COUNT,
+    Math.max(40, Math.round(180 * Math.max(0.35, Math.min(2, intensity)))),
+  );
   const pointsRef = useRef<THREE.Points | null>(null);
   const sprite = useMemo(() => createSnowflakeSprite(), []);
 
   useEffect(() => () => sprite.dispose(), [sprite]);
 
+  // Pre-allocate a fixed-size GPU buffer once; never resize Float32Array at runtime (prevents WebGL freeze!)
   const { positions, speeds, phases } = useMemo(() => {
-    const pos = new Float32Array(count * 3);
-    const spd = new Float32Array(count);
-    const ph = new Float32Array(count);
+    const pos = new Float32Array(MAX_SNOW_COUNT * 3);
+    const spd = new Float32Array(MAX_SNOW_COUNT);
+    const ph = new Float32Array(MAX_SNOW_COUNT);
 
-    for (let i = 0; i < count; i++) {
-      // Sample uniformly inside dome sphere above snow floor (y >= 0.15)
+    for (let i = 0; i < MAX_SNOW_COUNT; i++) {
       let x = 0;
       let y = 0;
       let z = 0;
@@ -125,7 +130,15 @@ function FallingSnow({
       ph[i] = Math.random() * Math.PI * 2;
     }
     return { positions: pos, speeds: spd, phases: ph };
-  }, [count]);
+  }, []);
+
+  // Safely update visible particle count via WebGL drawRange without reallocating GPU buffers
+  useEffect(() => {
+    const geom = pointsRef.current?.geometry;
+    if (geom) {
+      geom.setDrawRange(0, activeCount);
+    }
+  }, [activeCount]);
 
   useFrame(({ clock }, delta) => {
     const pts = pointsRef.current;
@@ -136,13 +149,12 @@ function FallingSnow({
     const dt = Math.min(delta, 0.05);
     const swirl = shakeImpulseRef.current;
 
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < activeCount; i++) {
       const idx = i * 3;
       let x = arr[idx];
       let y = arr[idx + 1];
       let z = arr[idx + 2];
 
-      // Gentle falling + swirling vortex during shake
       const fallSpeed = speeds[i] * (1 + swirl * 1.4);
       y -= fallSpeed * dt;
       x += (Math.sin(t * 1.2 + phases[i]) * 0.16 + -z * swirl * 2.4) * dt;
@@ -152,14 +164,16 @@ function FallingSnow({
         y += swirl * 0.9 * dt * Math.sin(phases[i] + t * 5);
       }
 
-      // Respawn near top of dome when hitting snow ground or leaving dome
       const dist = Math.hypot(x, y - DOME_CENTER_Y, z);
       if (y < 0.08 || dist > DOME_RADIUS - 0.16) {
         const angle = Math.random() * Math.PI * 2;
         const r = Math.sqrt(Math.random()) * (DOME_RADIUS * 0.72);
         x = Math.cos(angle) * r;
         z = Math.sin(angle) * r;
-        y = DOME_CENTER_Y + Math.sqrt(Math.max(0.1, (DOME_RADIUS - 0.25) ** 2 - r * r)) * (0.4 + Math.random() * 0.55);
+        y =
+          DOME_CENTER_Y +
+          Math.sqrt(Math.max(0.1, (DOME_RADIUS - 0.25) ** 2 - r * r)) *
+            (0.4 + Math.random() * 0.55);
       }
 
       arr[idx] = x;
@@ -174,7 +188,7 @@ function FallingSnow({
       <bufferGeometry>
         <bufferAttribute
           attach="attributes-position"
-          count={count}
+          count={MAX_SNOW_COUNT}
           array={positions}
           itemSize={3}
         />
