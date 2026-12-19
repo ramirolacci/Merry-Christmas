@@ -331,6 +331,62 @@ export function DecorateStep() {
           ref={stageRef}
           className="relative flex min-h-[640px] flex-1 items-center justify-center overflow-hidden rounded-2xl border border-festive-cream/10 bg-pine-950/60 shadow-festive"
         >
+          {/* Clean contextual toolbar on canvas stage when a sticker is selected (never clutters right grid) */}
+          {selectedSticker && tab !== 'draw' && (
+            <div className="absolute left-1/2 top-3.5 z-20 flex -translate-x-1/2 items-center gap-4 rounded-lg border border-festive-cream/12 bg-pine-900/95 px-3.5 py-2 text-xs text-festive-cream shadow-lg backdrop-blur-sm">
+              <div className="flex items-center gap-2">
+                <Scaling className="h-3.5 w-3.5 text-festive-gold" />
+                <input
+                  type="range"
+                  aria-label={t.decorate.scaleLabel}
+                  min={0.4}
+                  max={2.2}
+                  step={0.05}
+                  value={selectedSticker.scale}
+                  onChange={(e) =>
+                    updateSticker(selectedSticker.id, { scale: Number(e.target.value) })
+                  }
+                  className="festive-slider w-20 sm:w-24"
+                />
+                <span className="min-w-[2.4rem] font-mono text-[11px] text-festive-cream/80">
+                  {Math.round(selectedSticker.scale * 100)}%
+                </span>
+              </div>
+
+              <div className="h-4 w-px bg-festive-cream/15" />
+
+              <div className="flex items-center gap-2">
+                <RotateCw className="h-3.5 w-3.5 text-festive-gold" />
+                <input
+                  type="range"
+                  aria-label={t.decorate.rotateLabel}
+                  min={-180}
+                  max={180}
+                  step={5}
+                  value={selectedSticker.rotation}
+                  onChange={(e) =>
+                    updateSticker(selectedSticker.id, { rotation: Number(e.target.value) })
+                  }
+                  className="festive-slider w-20 sm:w-24"
+                />
+                <span className="min-w-[2.4rem] font-mono text-[11px] text-festive-cream/80">
+                  {selectedSticker.rotation}°
+                </span>
+              </div>
+
+              <div className="h-4 w-px bg-festive-cream/15" />
+
+              <button
+                type="button"
+                title={t.decorate.deleteSelected}
+                aria-label={t.decorate.deleteSelected}
+                onClick={() => removeSticker(selectedSticker.id)}
+                className="rounded p-1 text-festive-cream/70 transition hover:bg-red-500/20 hover:text-red-300"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
           {/* Vertical Zoom & Fit Dock anchored on the LEFT side so it never cuts into strip height */}
           <div className="absolute left-3.5 top-1/2 z-10 flex -translate-y-1/2 flex-col items-center gap-1 rounded-lg border border-festive-cream/12 bg-pine-900/90 p-1.5 text-festive-cream shadow-lg backdrop-blur-sm">
             <button
@@ -588,60 +644,6 @@ export function DecorateStep() {
                     </button>
                   ))}
                 </div>
-
-                {selectedSticker && (
-                  <div className="space-y-3 rounded-lg border border-festive-gold/35 bg-pine-950/60 p-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-festive-gold">
-                        {t.decorate.scaleLabel} & {t.decorate.rotateLabel}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => removeSticker(selectedSticker.id)}
-                        className="inline-flex items-center gap-1 text-[11px] font-medium text-red-300 underline decoration-red-400/40 underline-offset-4 hover:text-red-200"
-                      >
-                        <Trash2 className="h-3 w-3" />
-                        {t.decorate.deleteSelected}
-                      </button>
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="mb-1 flex items-center gap-1 text-[11px] text-festive-cream/75">
-                          <Scaling className="h-3 w-3 text-festive-gold" />
-                          {t.decorate.scaleLabel} ({Math.round(selectedSticker.scale * 100)}%)
-                        </label>
-                        <input
-                          type="range"
-                          min={0.4}
-                          max={2.2}
-                          step={0.05}
-                          value={selectedSticker.scale}
-                          onChange={(e) =>
-                            updateSticker(selectedSticker.id, { scale: Number(e.target.value) })
-                          }
-                          className="festive-slider w-full"
-                        />
-                      </div>
-                      <div>
-                        <label className="mb-1 flex items-center gap-1 text-[11px] text-festive-cream/75">
-                          <RotateCw className="h-3 w-3 text-festive-gold" />
-                          {t.decorate.rotateLabel} ({selectedSticker.rotation}°)
-                        </label>
-                        <input
-                          type="range"
-                          min={-180}
-                          max={180}
-                          step={5}
-                          value={selectedSticker.rotation}
-                          onChange={(e) =>
-                            updateSticker(selectedSticker.id, { rotation: Number(e.target.value) })
-                          }
-                          className="festive-slider w-full"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                )}
               </div>
             )}
           </div>
