@@ -304,7 +304,7 @@ export function SnapStep() {
   };
 
   return (
-    <section className="grid flex-1 grid-cols-1 items-stretch gap-5 lg:h-[calc(100vh-96px)] lg:min-h-[600px] lg:max-h-[840px] lg:grid-cols-12">
+    <section className="grid flex-1 grid-cols-1 items-start gap-6 lg:grid-cols-12">
       {/* Hidden video element for WebRTC capture */}
       <video ref={videoRef} playsInline muted className="hidden" />
 
@@ -326,8 +326,8 @@ export function SnapStep() {
       />
 
       {/* LEFT COLUMN: Iconic Red Festive Photobooth Cabinet */}
-      <div className="flex flex-col lg:col-span-8 lg:h-full lg:min-h-0">
-        <div className="relative flex flex-1 flex-col overflow-hidden rounded-[2rem] bg-gradient-to-b from-festive-red via-festive-redDark to-[#8b1212] p-4 shadow-festive ring-2 ring-festive-gold/40 sm:p-5 lg:min-h-0">
+      <div className="lg:col-span-8">
+        <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-b from-festive-red via-festive-redDark to-[#8b1212] p-4 shadow-festive ring-2 ring-festive-gold/40 sm:p-6">
           {/* Decorative Twinkling Fairy Lights along top & bottom */}
           <div
             aria-hidden="true"
@@ -349,7 +349,7 @@ export function SnapStep() {
           </div>
 
           {/* Camera Viewport */}
-          <div className="relative mx-auto aspect-[4/3] w-full overflow-hidden rounded-2xl bg-pine-950 shadow-inner ring-4 ring-festive-gold/70 lg:aspect-auto lg:min-h-0 lg:flex-1">
+          <div className="relative mx-auto aspect-[4/3] w-full overflow-hidden rounded-2xl bg-pine-950 shadow-inner ring-4 ring-festive-gold/70">
             <canvas
               ref={previewCanvasRef}
               width={CAM_W}
@@ -550,8 +550,8 @@ export function SnapStep() {
       </div>
 
       {/* RIGHT COLUMN: Your 4-Photo Strip Sidebar */}
-      <aside className="flex flex-col lg:col-span-4 lg:h-full lg:min-h-0">
-        <div className="glass-panel flex flex-1 flex-col rounded-3xl p-4 shadow-festive sm:p-5 lg:min-h-0">
+      <aside className="lg:col-span-4">
+        <div className="glass-panel rounded-3xl p-5 shadow-festive">
           <div className="flex items-start justify-between gap-2">
             <div>
               <h2 className="font-festive text-2xl text-festive-cream">{t.snap.title}</h2>
@@ -572,7 +572,7 @@ export function SnapStep() {
           </div>
 
           {/* 4 Vertical Strip Slots */}
-          <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:min-h-0 lg:flex-1 lg:grid-cols-1 lg:grid-rows-4">
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-1">
             {[0, 1, 2, 3].map((idx) => {
               const photo = photos[idx];
               const isSelected = selectedSlot === idx;
@@ -585,7 +585,7 @@ export function SnapStep() {
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') setSelectedSlot(idx);
                   }}
-                  className={`group relative aspect-[4/3] w-full cursor-pointer overflow-hidden rounded-2xl border-2 transition-all lg:aspect-auto lg:h-full ${
+                  className={`group relative aspect-[4/3] w-full cursor-pointer overflow-hidden rounded-2xl border-2 transition-all ${
                     isSelected
                       ? 'border-festive-gold shadow-glow'
                       : 'border-white/15 hover:border-white/40'

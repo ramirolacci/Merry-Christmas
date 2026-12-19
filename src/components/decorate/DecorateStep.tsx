@@ -98,44 +98,6 @@ export function DecorateStep() {
   const hasAnyPhoto = photos.some(Boolean);
   const selectedSticker = stickers.find((s) => s.id === selectedStickerId) ?? null;
 
-  // Desktop keyboard shortcuts (Undo, Redo, Delete selected sticker, Zoom)
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
-
-      const mod = e.ctrlKey || e.metaKey;
-      if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) {
-        e.preventDefault();
-        undoStroke();
-      } else if (
-        (mod && e.key.toLowerCase() === 'y') ||
-        (mod && e.shiftKey && e.key.toLowerCase() === 'z')
-      ) {
-        e.preventDefault();
-        redoStroke();
-      } else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedStickerId) {
-        e.preventDefault();
-        removeSticker(selectedStickerId);
-      } else if (e.key === '+' || e.key === '=') {
-        setZoom((z) => Math.min(1.6, Number((z + 0.15).toFixed(2))));
-      } else if (e.key === '-') {
-        setZoom((z) => Math.max(0.7, Number((z - 0.15).toFixed(2))));
-      } else if (e.key === '0') {
-        setZoom(1);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [undoStroke, redoStroke, removeSticker, selectedStickerId]);
-
   // Render composite strip canvas whenever state or active live stroke changes
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -285,9 +247,9 @@ export function DecorateStep() {
   );
 
   return (
-    <section className="grid flex-1 grid-cols-1 items-stretch gap-5 lg:h-[calc(100vh-96px)] lg:min-h-[600px] lg:max-h-[840px] lg:grid-cols-12">
+    <section className="grid flex-1 grid-cols-1 items-start gap-6 lg:grid-cols-12">
       {/* LEFT WORKSPACE: Interactive Photo Strip Canvas */}
-      <div className="flex flex-col items-center lg:col-span-6 lg:h-full lg:min-h-0 xl:col-span-7">
+      <div className="flex flex-col items-center lg:col-span-6 xl:col-span-7">
         {!hasAnyPhoto && (
           <div className="mb-4 flex w-full max-w-lg flex-wrap items-center justify-between gap-3 rounded-2xl bg-amber-400/15 px-4 py-3 text-xs text-festive-cream ring-1 ring-festive-gold/40">
             <div>
@@ -316,13 +278,13 @@ export function DecorateStep() {
           </div>
         )}
 
-        <div className="relative flex w-full flex-1 flex-col items-center justify-between rounded-3xl bg-pine-950/55 p-4 shadow-festive ring-1 ring-white/10 sm:p-5 lg:min-h-0">
+        <div className="relative flex w-full flex-col items-center justify-center rounded-3xl bg-pine-950/55 p-4 shadow-festive ring-1 ring-white/10 sm:p-6">
           {/* Interactive Canvas Container */}
-          <div className="flex max-h-[68vh] w-full flex-1 items-center justify-center overflow-auto py-1 lg:max-h-none lg:min-h-0">
+          <div className="flex max-h-[68vh] w-full items-start justify-center overflow-auto py-2">
             <div
               className="relative shrink-0 transition-transform duration-150"
               style={{
-                width: `${Math.round(215 * zoom)}px`,
+                width: `${Math.round(245 * zoom)}px`,
                 aspectRatio: '1 / 3',
               }}
             >
@@ -356,48 +318,43 @@ export function DecorateStep() {
             </div>
           </div>
 
-          {/* Zoom Toolbar + Desktop Shortcuts Hint */}
-          <div className="mt-3 flex flex-col items-center gap-1.5">
-            <div className="inline-flex items-center gap-1 rounded-full bg-pine-900/90 px-2.5 py-1.5 text-xs font-semibold text-festive-cream ring-1 ring-white/15">
-              <button
-                type="button"
-                onClick={() => setZoom((z) => Math.max(0.7, Number((z - 0.15).toFixed(2))))}
-                aria-label="Zoom out"
-                className="rounded-full p-1.5 hover:bg-white/10"
-              >
-                <ZoomOut className="h-3.5 w-3.5" />
-              </button>
-              <span className="min-w-[3.2rem] text-center font-display">
-                {Math.round(zoom * 100)}%
-              </span>
-              <button
-                type="button"
-                onClick={() => setZoom((z) => Math.min(1.6, Number((z + 0.15).toFixed(2))))}
-                aria-label="Zoom in"
-                className="rounded-full p-1.5 hover:bg-white/10"
-              >
-                <ZoomIn className="h-3.5 w-3.5" />
-              </button>
-              <div className="mx-1 h-4 w-px bg-white/15" />
-              <button
-                type="button"
-                onClick={() => setZoom(1)}
-                className="inline-flex items-center gap-1 rounded-full px-2 py-1 hover:bg-white/10"
-              >
-                <Maximize2 className="h-3 w-3" />
-                {t.decorate.zoomFit}
-              </button>
-            </div>
-            <p className="hidden text-[11px] text-festive-cream/55 lg:block">
-              {t.decorate.shortcutsHint}
-            </p>
+          {/* Zoom Toolbar (matching Image 1 bottom bar) */}
+          <div className="mt-4 inline-flex items-center gap-1 rounded-full bg-pine-900/90 px-2.5 py-1.5 text-xs font-semibold text-festive-cream ring-1 ring-white/15">
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.max(0.7, Number((z - 0.15).toFixed(2))))}
+              aria-label="Zoom out"
+              className="rounded-full p-1.5 hover:bg-white/10"
+            >
+              <ZoomOut className="h-3.5 w-3.5" />
+            </button>
+            <span className="min-w-[3.2rem] text-center font-display">
+              {Math.round(zoom * 100)}%
+            </span>
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.min(1.6, Number((z + 0.15).toFixed(2))))}
+              aria-label="Zoom in"
+              className="rounded-full p-1.5 hover:bg-white/10"
+            >
+              <ZoomIn className="h-3.5 w-3.5" />
+            </button>
+            <div className="mx-1 h-4 w-px bg-white/15" />
+            <button
+              type="button"
+              onClick={() => setZoom(1)}
+              className="inline-flex items-center gap-1 rounded-full px-2 py-1 hover:bg-white/10"
+            >
+              <Maximize2 className="h-3 w-3" />
+              {t.decorate.zoomFit}
+            </button>
           </div>
         </div>
       </div>
 
       {/* RIGHT STUDIO PANEL: Brushes, Stickers, Cut-outs, Caption & Frame */}
-      <aside className="flex flex-col lg:col-span-6 lg:h-full lg:min-h-0 xl:col-span-5">
-        <div className="glass-panel flex-1 overflow-y-auto rounded-3xl p-4 shadow-festive sm:p-5">
+      <aside className="lg:col-span-6 xl:col-span-5">
+        <div className="glass-panel rounded-3xl p-4 shadow-festive sm:p-5">
           {/* Sub-tabs: Draw / Stickers / Cut-out */}
           <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-pine-950/60 p-1.5 ring-1 ring-white/10">
             {[

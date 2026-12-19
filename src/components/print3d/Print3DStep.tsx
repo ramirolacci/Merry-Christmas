@@ -100,11 +100,11 @@ export function Print3DStep() {
   };
 
   return (
-    <section className="grid flex-1 grid-cols-1 items-stretch gap-5 lg:h-[calc(100vh-96px)] lg:min-h-[600px] lg:max-h-[840px] lg:grid-cols-12">
+    <section className="grid flex-1 grid-cols-1 items-start gap-6 lg:grid-cols-12">
       {/* LEFT: Live 3D Print & Model Inspection Preview + Specs */}
-      <div className="flex flex-col gap-4 lg:col-span-5 lg:h-full lg:min-h-0">
-        <div className="flex-1 overflow-hidden rounded-[2rem] bg-gradient-to-b from-pine-800/80 via-pine-900/90 to-pine-950 shadow-festive ring-1 ring-white/15 lg:min-h-0">
-          <div ref={canvasContainerRef} className="h-[340px] w-full sm:h-[380px] lg:h-full">
+      <div className="space-y-5 lg:col-span-5">
+        <div className="overflow-hidden rounded-[2rem] bg-gradient-to-b from-pine-800/80 via-pine-900/90 to-pine-950 shadow-festive ring-1 ring-white/15">
+          <div ref={canvasContainerRef} className="h-[360px] w-full sm:h-[420px]">
             <Canvas
               shadows
               dpr={[1, 2]}
@@ -149,7 +149,7 @@ export function Print3DStep() {
       </div>
 
       {/* RIGHT: 3D Export Hub, 3D Printing Guide & Viral Share */}
-      <div className="flex flex-col gap-4 overflow-y-auto lg:col-span-7 lg:h-full lg:min-h-0">
+      <div className="space-y-5 lg:col-span-7">
         <div className="glass-panel rounded-3xl p-5 shadow-festive sm:p-6">
           <h2 className="font-festive text-3xl text-festive-cream">{t.print3d.title}</h2>
           <p className="mt-1 text-sm text-festive-cream/80">{t.print3d.subtitle}</p>

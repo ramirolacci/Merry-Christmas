@@ -12,7 +12,6 @@ import {
   Smartphone,
   Maximize2,
   Minimize2,
-  Focus,
 } from 'lucide-react';
 import { GLOBE_BASE_COLORS } from '../../data/frames';
 import { useBoothStore, type GlobeFigurines } from '../../store/useBoothStore';
@@ -57,7 +56,6 @@ export function SnowGlobeStep() {
   const [recordSecondsLeft, setRecordSecondsLeft] = useState(5);
   const [recordSpinSpeed, setRecordSpinSpeed] = useState(0);
   const [cleanView, setCleanView] = useState(false);
-  const [resetViewSignal, setResetViewSignal] = useState(0);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
 
   const hasAnyPhoto = photos.some(Boolean);
@@ -162,15 +160,9 @@ export function SnowGlobeStep() {
   };
 
   return (
-    <section className="grid flex-1 grid-cols-1 items-stretch gap-5 lg:h-[calc(100vh-96px)] lg:min-h-[600px] lg:max-h-[840px] lg:grid-cols-12">
+    <section className="grid flex-1 grid-cols-1 items-start gap-6 lg:grid-cols-12">
       {/* LEFT: Interactive 3D Snow Globe Stage (supports Fullscreen Clean View for screen-recording) */}
-      <div
-        className={
-          cleanView
-            ? 'fixed inset-0 z-50 flex flex-col bg-pine-950'
-            : 'flex flex-col lg:col-span-7 lg:h-full lg:min-h-0 xl:col-span-8'
-        }
-      >
+      <div className={cleanView ? 'fixed inset-0 z-50 flex flex-col bg-pine-950' : 'lg:col-span-7 xl:col-span-8'}>
         {!cleanView && !hasAnyPhoto && (
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-amber-400/15 px-4 py-2.5 text-xs text-festive-cream ring-1 ring-festive-gold/40">
             <span>{t.decorate.emptyStripDesc}</span>
@@ -186,10 +178,10 @@ export function SnowGlobeStep() {
         )}
 
         <div
-          className={`relative flex flex-1 flex-col overflow-hidden bg-gradient-to-b from-pine-800/85 via-pine-900/95 to-pine-950 ${
+          className={`relative overflow-hidden bg-gradient-to-b from-pine-800/85 via-pine-900/95 to-pine-950 ${
             cleanView
-              ? 'h-full w-full'
-              : 'rounded-[2rem] shadow-festive ring-1 ring-white/15 lg:min-h-0'
+              ? 'flex h-full w-full flex-1 flex-col'
+              : 'rounded-[2rem] shadow-festive ring-1 ring-white/15'
           }`}
         >
           {/* Optional Clean View Subtle Top Title */}
@@ -205,9 +197,7 @@ export function SnowGlobeStep() {
           <div
             ref={canvasContainerRef}
             className={`w-full cursor-grab active:cursor-grabbing ${
-              cleanView
-                ? 'h-full flex-1'
-                : 'h-[52vh] min-h-[380px] sm:h-[60vh] lg:h-full lg:min-h-0 lg:flex-1'
+              cleanView ? 'h-full flex-1' : 'h-[52vh] min-h-[380px] sm:h-[64vh] sm:min-h-[480px]'
             }`}
           >
             <Canvas
@@ -219,7 +209,6 @@ export function SnowGlobeStep() {
               <SnowGlobeScene
                 exportGroupRef={exportGroupRef}
                 forceSpinSpeed={recordSpinSpeed}
-                resetViewSignal={resetViewSignal}
               />
             </Canvas>
           </div>
@@ -240,16 +229,6 @@ export function SnowGlobeStep() {
             </button>
 
             <div className="pointer-events-auto flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setResetViewSignal((n) => n + 1)}
-                title={t.globe.resetView}
-                className="inline-flex items-center gap-1.5 rounded-full bg-black/40 px-3 py-2 font-display text-xs font-semibold text-white ring-1 ring-white/20 backdrop-blur-md transition hover:bg-black/60"
-              >
-                <Focus className="h-3.5 w-3.5 text-festive-gold" />
-                <span className="hidden sm:inline">{t.globe.resetView}</span>
-              </button>
-
               {!cleanView && (
                 <button
                   type="button"
@@ -301,8 +280,8 @@ export function SnowGlobeStep() {
 
       {/* RIGHT: Snow Globe Customization & Social Export Panel */}
       {!cleanView && (
-        <aside className="flex flex-col lg:col-span-5 lg:h-full lg:min-h-0 xl:col-span-4">
-          <div className="glass-panel flex-1 space-y-4 overflow-y-auto rounded-3xl p-5 shadow-festive">
+        <aside className="lg:col-span-5 xl:col-span-4">
+          <div className="glass-panel space-y-5 rounded-3xl p-5 shadow-festive">
             <div>
               <h2 className="font-festive text-2xl text-festive-cream">{t.globe.title}</h2>
               <p className="mt-1 text-xs leading-relaxed text-festive-cream/75">
