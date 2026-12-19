@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { OrbitControls, ContactShadows } from '@react-three/drei';
 import * as THREE from 'three';
@@ -205,6 +205,40 @@ function FallingSnow({
   );
 }
 
+/**
+ * Smooth elastic pop-in / shrink-out wrapper so toggling any 3D figurine
+ * feels tactile and joyful on the snow stage.
+ */
+function AnimatedFigurineSlot({
+  active,
+  children,
+}: {
+  active: boolean;
+  children: ReactNode;
+}) {
+  const grpRef = useRef<THREE.Group | null>(null);
+  const progressRef = useRef(active ? 1 : 0);
+
+  useFrame((_, delta) => {
+    const grp = grpRef.current;
+    if (!grp) return;
+
+    const target = active ? 1 : 0;
+    const speed = active ? 7.5 : 10;
+    const next = THREE.MathUtils.lerp(progressRef.current, target, Math.min(1, delta * speed));
+    progressRef.current = Math.abs(next - target) < 0.002 ? target : next;
+
+    const p = progressRef.current;
+    // Slight overshoot bounce when popping in
+    const scale = active && p < 1 ? p + Math.sin(p * Math.PI) * 0.14 : p;
+    grp.visible = p > 0.01;
+    grp.scale.setScalar(Math.max(0.001, scale));
+    grp.position.y = (1 - p) * 0.28;
+  });
+
+  return <group ref={grpRef}>{children}</group>;
+}
+
 interface SnowGlobeSceneProps {
   exportGroupRef?: React.MutableRefObject<THREE.Group | null>;
   forceSpinSpeed?: number;
@@ -382,27 +416,27 @@ export function SnowGlobeScene({ exportGroupRef, forceSpinSpeed = 0 }: SnowGlobe
           </mesh>
         </group>
 
-        {/* HOLIDAY 3D FIGURINES */}
-        {globe.figurines.trees && (
-          <>
-            <ChristmasTree position={[-1.46, 0.02, 0.18]} scale={0.78} />
-            <ChristmasTree position={[-0.78, 0.02, 1.05]} scale={1.0} />
-            <ChristmasTree position={[0.42, 0.02, -0.92]} scale={0.72} />
-          </>
-        )}
-        {globe.figurines.reindeer && (
+        {/* HOLIDAY 3D FIGURINES with smooth elastic pop-in animation */}
+        <AnimatedFigurineSlot active={globe.figurines.trees}>
+          <ChristmasTree position={[-1.46, 0.02, 0.18]} scale={0.78} />
+          <ChristmasTree position={[-0.78, 0.02, 1.05]} scale={1.0} />
+          <ChristmasTree position={[0.42, 0.02, -0.92]} scale={0.72} />
+        </AnimatedFigurineSlot>
+        <AnimatedFigurineSlot active={globe.figurines.reindeer}>
           <ReindeerFigurine position={[0.26, 0.02, 0.68]} rotation={[0, -0.35, 0]} />
-        )}
-        {globe.figurines.house && (
+        </AnimatedFigurineSlot>
+        <AnimatedFigurineSlot active={globe.figurines.house}>
           <WinterHouse position={[1.12, 0.02, -0.05]} rotation={[0, -0.45, 0]} />
-        )}
-        {globe.figurines.penguin && (
+        </AnimatedFigurineSlot>
+        <AnimatedFigurineSlot active={globe.figurines.penguin}>
           <PenguinFigurine position={[1.08, 0.02, 0.92]} rotation={[0, -0.32, 0]} />
-        )}
-        {globe.figurines.snowman && (
+        </AnimatedFigurineSlot>
+        <AnimatedFigurineSlot active={globe.figurines.snowman}>
           <SnowmanFigurine position={[1.64, 0.02, 0.56]} rotation={[0, -0.5, 0]} />
-        )}
-        {globe.figurines.candle && <CandleFigurine position={[0.68, 0.02, 1.38]} />}
+        </AnimatedFigurineSlot>
+        <AnimatedFigurineSlot active={globe.figurines.candle}>
+          <CandleFigurine position={[0.68, 0.02, 1.38]} />
+        </AnimatedFigurineSlot>
 
         {/* FALLING 3D SNOWFLAKES */}
         <FallingSnow intensity={globe.snowIntensity} shakeImpulseRef={shakeImpulseRef} />

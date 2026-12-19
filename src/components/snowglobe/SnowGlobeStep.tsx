@@ -438,30 +438,6 @@ export function SnowGlobeStep() {
                   })}
                 </div>
               </div>
-
-              {/* Switch directly next to label (identical to Screen 1 switches) */}
-              <button
-                type="button"
-                role="switch"
-                aria-checked={globe.showWatermark}
-                onClick={() => updateGlobe({ showWatermark: !globe.showWatermark })}
-                className="inline-flex items-center gap-3 pt-1 text-xs font-medium text-festive-cream/85 focus:outline-none"
-              >
-                <span>{t.globe.watermarkToggle}</span>
-                <span
-                  className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-                    globe.showWatermark ? 'bg-festive-gold' : 'bg-pine-950 ring-1 ring-white/15'
-                  }`}
-                >
-                  <span
-                    className={`inline-block h-3.5 w-3.5 transform rounded-full transition-transform ${
-                      globe.showWatermark
-                        ? 'translate-x-4 bg-pine-950'
-                        : 'translate-x-1 bg-festive-cream/65'
-                    }`}
-                  />
-                </span>
-              </button>
             </div>
 
             {/* Clean Export & Primary Side-by-Side Row (consistent with Decorate CTA bar) */}
