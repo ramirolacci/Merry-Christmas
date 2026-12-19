@@ -88,21 +88,16 @@ export async function renderPhotoStripToCanvas(
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, w, h);
 
-    // Candy cane diagonal stripes around the strip
+    // Candy cane diagonal stripes across the entire strip (borders + dividers between photos)
     ctx.strokeStyle = '#dc2626';
-    ctx.lineWidth = 24 * scale;
-    const step = 52 * scale;
+    ctx.lineWidth = 22 * scale;
+    const step = 48 * scale;
     for (let x = -h; x < w + h; x += step) {
       ctx.beginPath();
       ctx.moveTo(x, 0);
       ctx.lineTo(x + h, h);
       ctx.stroke();
     }
-
-    // Crisp inner white mat around photos
-    const inset = 22 * scale;
-    ctx.fillStyle = '#fffdf7';
-    ctx.fillRect(inset, inset, w - inset * 2, h - inset * 2);
   } else {
     ctx.fillStyle = frame.background;
     ctx.fillRect(0, 0, w, h);
@@ -154,16 +149,24 @@ export async function renderPhotoStripToCanvas(
     }
     ctx.restore();
 
-    // Thin inner photo border
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.14)';
-    ctx.lineWidth = 2 * scale;
+    // Crisp thin border around each photo so it pops cleanly over candy stripes
+    ctx.strokeStyle = frame.type === 'candy' ? '#ffffff' : 'rgba(0, 0, 0, 0.16)';
+    ctx.lineWidth = (frame.type === 'candy' ? 5 : 2) * scale;
     ctx.beginPath();
-    ctx.roundRect(sx, sy, slotW, slotH, 10 * scale);
+    ctx.roundRect(sx, sy, slotW, slotH, 8 * scale);
     ctx.stroke();
   }
 
-  // 3. Caption text at bottom
+  // 3. Caption text at bottom (with crisp white plate on candy frame for high legibility)
   ctx.save();
+  if (frame.type === 'candy') {
+    const plateY = h - footerH + 14 * scale;
+    const plateH = footerH - 36 * scale;
+    ctx.fillStyle = 'rgba(255, 253, 247, 0.96)';
+    ctx.beginPath();
+    ctx.roundRect(padX, plateY, slotW, plateH, 8 * scale);
+    ctx.fill();
+  }
   ctx.fillStyle = frame.textColor;
   ctx.font = `400 ${46 * scale}px "Berkshire Swash", Georgia, serif`;
   ctx.textAlign = 'center';

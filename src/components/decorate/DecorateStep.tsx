@@ -36,10 +36,10 @@ import { BrushPreview } from './BrushPreview';
 const BRUSH_LIST: BrushType[] = ['glossy', 'candy', 'polka', 'glitter', 'lights', 'eraser'];
 
 const COLOR_SWATCHES = [
-  '#ef4444', // festive red
+  '#dc2626', // festive red
   '#ffffff', // snow white
-  '#facc15', // gold
-  '#22c55e', // pine green
+  '#ecc44d', // champagne gold
+  '#16a34a', // pine green
   '#38bdf8', // ice blue
   '#f472b6', // berry pink
   '#1e293b', // charcoal
@@ -82,6 +82,7 @@ export function DecorateStep() {
   const setActiveStep = useBoothStore((s) => s.setActiveStep);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const activeStrokeRef = useRef<DrawStroke | null>(null);
   const draggingStickerRef = useRef<{
     id: string;
@@ -91,13 +92,60 @@ export function DecorateStep() {
 
   const [tab, setTab] = useState<StudioTab>('draw');
   const [zoom, setZoom] = useState<number>(1);
+  const [stageHeight, setStageHeight] = useState<number>(720);
   const [isSaving, setIsSaving] = useState(false);
   const [liveTick, setLiveTick] = useState(0);
 
   const hasAnyPhoto = photos.some(Boolean);
   const selectedSticker = stickers.find((s) => s.id === selectedStickerId) ?? null;
 
-  // Render composite strip canvas whenever state or active live stroke changes
+  // Measure left stage height so the 1:3 photo strip fills the exact height of the right options panel!
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const update = () => {
+      if (el.clientHeight > 200) {
+        setStageHeight(el.clientHeight);
+      }
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Desktop keyboard shortcuts (Undo, Redo, Delete selected sticker, Zoom)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        undoStroke();
+      } else if (
+        (mod && e.key.toLowerCase() === 'y') ||
+        (mod && e.shiftKey && e.key.toLowerCase() === 'z')
+      ) {
+        e.preventDefault();
+        redoStroke();
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedStickerId) {
+        e.preventDefault();
+        removeSticker(selectedStickerId);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [undoStroke, redoStroke, removeSticker, selectedStickerId]);
+
+  // Render composite strip canvas whenever state or live stroke changes
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -116,7 +164,7 @@ export function DecorateStep() {
       showWatermark,
     }).catch(() => {
       if (!cancelled) {
-        // Ignore transient image decode cancellations
+        // Ignore transient decode cancellation
       }
     });
 
@@ -137,11 +185,10 @@ export function DecorateStep() {
 
   const findStickerAtPoint = useCallback(
     (pt: StrokePoint) => {
-      // Search top-most sticker first
       for (let i = stickers.length - 1; i >= 0; i--) {
         const s = stickers[i];
-        const hitW = (0.14 * s.scale);
-        const hitH = (0.048 * s.scale);
+        const hitW = 0.14 * s.scale;
+        const hitH = 0.048 * s.scale;
         if (Math.abs(pt.x - s.x) <= hitW && Math.abs(pt.y - s.y) <= hitH) {
           return s;
         }
@@ -172,7 +219,6 @@ export function DecorateStep() {
       return;
     }
 
-    // Start new brush stroke
     setSelectedStickerId(null);
     activeStrokeRef.current = {
       id: `str_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -245,12 +291,17 @@ export function DecorateStep() {
     tab === 'cutouts' ? a.category === 'cutout' : a.category === 'sticker',
   );
 
+  // At 100% zoom, strip height matches the full inner stage height cleanly (with 32px breathing room)
+  const baseStripHeight = Math.max(540, stageHeight - 40);
+  const stripHeightPx = Math.round(baseStripHeight * zoom);
+  const stripWidthPx = Math.round(stripHeightPx / 3);
+
   return (
-    <section className="grid flex-1 grid-cols-1 items-start gap-6 lg:grid-cols-12">
-      {/* LEFT WORKSPACE: Interactive Photo Strip Canvas */}
-      <div className="flex flex-col items-center lg:col-span-6 xl:col-span-7">
+    <section className="grid flex-1 grid-cols-1 items-stretch gap-7 lg:grid-cols-12">
+      {/* LEFT WORKSPACE: Matches full height of right options panel + vertical Zoom dock on the left */}
+      <div className="flex flex-col lg:col-span-7">
         {!hasAnyPhoto && (
-          <div className="mb-4 flex w-full items-center justify-between gap-4 border-b border-festive-cream/15 pb-3 text-xs text-festive-cream/75">
+          <div className="mb-3 flex w-full items-center justify-between gap-4 border-b border-festive-cream/15 pb-3 text-xs text-festive-cream/75">
             <span>
               <strong className="font-semibold text-festive-cream">
                 {t.decorate.emptyStripTitle}.
@@ -276,14 +327,52 @@ export function DecorateStep() {
           </div>
         )}
 
-        <div className="relative flex w-full flex-col items-center justify-center rounded-2xl border border-festive-cream/10 bg-pine-950/55 p-4 shadow-festive sm:p-6">
-          {/* Interactive Canvas Container */}
-          <div className="flex max-h-[68vh] w-full items-start justify-center overflow-auto py-2">
+        <div
+          ref={stageRef}
+          className="relative flex min-h-[640px] flex-1 items-center justify-center overflow-hidden rounded-2xl border border-festive-cream/10 bg-pine-950/60 shadow-festive"
+        >
+          {/* Vertical Zoom & Fit Dock anchored on the LEFT side so it never cuts into strip height */}
+          <div className="absolute left-3.5 top-1/2 z-10 flex -translate-y-1/2 flex-col items-center gap-1 rounded-lg border border-festive-cream/12 bg-pine-900/90 p-1.5 text-festive-cream shadow-lg backdrop-blur-sm">
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.min(1.6, Number((z + 0.15).toFixed(2))))}
+              aria-label="Zoom in"
+              title="Zoom +"
+              className="rounded p-1.5 transition hover:bg-white/10 hover:text-festive-gold"
+            >
+              <ZoomIn className="h-4 w-4" />
+            </button>
+            <span className="py-1 font-mono text-[11px] font-semibold text-festive-cream/85">
+              {Math.round(zoom * 100)}%
+            </span>
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.max(0.7, Number((z - 0.15).toFixed(2))))}
+              aria-label="Zoom out"
+              title="Zoom -"
+              className="rounded p-1.5 transition hover:bg-white/10 hover:text-festive-gold"
+            >
+              <ZoomOut className="h-4 w-4" />
+            </button>
+            <div className="my-1 h-px w-6 bg-festive-cream/15" />
+            <button
+              type="button"
+              onClick={() => setZoom(1)}
+              title={t.decorate.zoomFit}
+              className="flex flex-col items-center gap-0.5 rounded px-1.5 py-1 text-[10px] font-medium text-festive-cream/80 transition hover:bg-white/10 hover:text-festive-gold"
+            >
+              <Maximize2 className="h-3.5 w-3.5" />
+              <span>{t.decorate.zoomFit}</span>
+            </button>
+          </div>
+
+          {/* Scrollable Strip Canvas Container */}
+          <div className="flex h-full w-full items-center justify-center overflow-auto py-5 pl-16 pr-6">
             <div
-              className="relative shrink-0 transition-transform duration-150"
+              className="relative shrink-0 transition-all duration-150"
               style={{
-                width: `${Math.round(245 * zoom)}px`,
-                aspectRatio: '1 / 3',
+                width: `${stripWidthPx}px`,
+                height: `${stripHeightPx}px`,
               }}
             >
               <canvas
@@ -294,16 +383,16 @@ export function DecorateStep() {
                 onPointerMove={handlePointerMove}
                 onPointerUp={handlePointerUp}
                 onPointerCancel={handlePointerUp}
-                className={`h-full w-full touch-none rounded-lg shadow-[0_20px_50px_rgba(0,0,0,0.55)] ring-1 ring-white/20 ${
+                className={`h-full w-full touch-none rounded shadow-[0_24px_54px_rgba(0,0,0,0.62)] ring-1 ring-white/20 ${
                   tab === 'draw' ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'
                 }`}
               />
 
-              {/* Visual selection halo around active sticker */}
+              {/* Selection outline around active sticker */}
               {selectedSticker && tab !== 'draw' && (
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-xl border-2 border-dashed border-festive-gold bg-festive-gold/10 shadow-glow"
+                  className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded border border-dashed border-festive-gold bg-festive-gold/10"
                   style={{
                     left: `${selectedSticker.x * 100}%`,
                     top: `${selectedSticker.y * 100}%`,
@@ -315,262 +404,232 @@ export function DecorateStep() {
               )}
             </div>
           </div>
-
-          {/* Clean editorial zoom toolbar */}
-          <div className="mt-4 inline-flex items-center gap-1 rounded-lg border border-festive-cream/15 bg-pine-900/90 px-2 py-1 text-xs font-medium text-festive-cream">
-            <button
-              type="button"
-              onClick={() => setZoom((z) => Math.max(0.7, Number((z - 0.15).toFixed(2))))}
-              aria-label="Zoom out"
-              className="rounded p-1.5 hover:bg-white/10"
-            >
-              <ZoomOut className="h-3.5 w-3.5" />
-            </button>
-            <span className="min-w-[3.2rem] text-center font-mono text-[11px]">
-              {Math.round(zoom * 100)}%
-            </span>
-            <button
-              type="button"
-              onClick={() => setZoom((z) => Math.min(1.6, Number((z + 0.15).toFixed(2))))}
-              aria-label="Zoom in"
-              className="rounded p-1.5 hover:bg-white/10"
-            >
-              <ZoomIn className="h-3.5 w-3.5" />
-            </button>
-            <div className="mx-1 h-4 w-px bg-white/15" />
-            <button
-              type="button"
-              onClick={() => setZoom(1)}
-              className="inline-flex items-center gap-1 rounded px-2 py-1 hover:bg-white/10"
-            >
-              <Maximize2 className="h-3 w-3" />
-              {t.decorate.zoomFit}
-            </button>
-          </div>
         </div>
       </div>
 
-      {/* RIGHT STUDIO PANEL: Brushes, Stickers, Cut-outs, Caption & Frame */}
-      <aside className="lg:col-span-6 xl:col-span-5">
-        <div className="studio-surface rounded-2xl p-4 sm:p-5">
-          {/* Editorial underline tabs (Draw / Stickers / Cut-out) */}
-          <div className="grid grid-cols-3 border-b border-festive-cream/10">
-            {[
-              { id: 'draw' as const, icon: Paintbrush, label: t.decorate.tabs.draw },
-              { id: 'stickers' as const, icon: StickerIcon, label: t.decorate.tabs.stickers },
-              { id: 'cutouts' as const, icon: Crown, label: t.decorate.tabs.cutouts },
-            ].map(({ id, icon: Icon, label }) => {
-              const active = tab === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setTab(id)}
-                  className={`relative flex items-center justify-center gap-1.5 pb-3 pt-1 text-xs font-semibold transition sm:text-sm ${
-                    active
-                      ? 'text-festive-gold'
-                      : 'text-festive-cream/60 hover:text-festive-cream'
-                  }`}
-                >
-                  <Icon className="h-4 w-4" />
-                  <span>{label}</span>
-                  {active && (
-                    <span className="absolute inset-x-3 bottom-0 h-[2px] bg-festive-gold" />
-                  )}
-                </button>
-              );
-            })}
-          </div>
+      {/* RIGHT STUDIO PANEL: Clean architectural 60/30/10 controls matching Screen 1 */}
+      <aside className="flex flex-col lg:col-span-5">
+        <div className="studio-surface flex flex-1 flex-col justify-between rounded-2xl p-5">
+          <div>
+            {/* Editorial underline tabs */}
+            <div className="grid grid-cols-3 border-b border-festive-cream/10">
+              {[
+                { id: 'draw' as const, icon: Paintbrush, label: t.decorate.tabs.draw },
+                { id: 'stickers' as const, icon: StickerIcon, label: t.decorate.tabs.stickers },
+                { id: 'cutouts' as const, icon: Crown, label: t.decorate.tabs.cutouts },
+              ].map(({ id, icon: Icon, label }) => {
+                const active = tab === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setTab(id)}
+                    className={`relative flex items-center justify-center gap-1.5 pb-3 pt-1 text-xs font-semibold transition sm:text-sm ${
+                      active
+                        ? 'text-festive-gold'
+                        : 'text-festive-cream/60 hover:text-festive-cream'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                    <span>{label}</span>
+                    {active && (
+                      <span className="absolute inset-x-3 bottom-0 h-[2px] bg-festive-gold" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
 
-          {/* DRAW TAB CONTENT */}
-          {tab === 'draw' && (
-            <div className="mt-4 space-y-4">
-              {/* Undo / Redo */}
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={strokes.length === 0}
-                  onClick={undoStroke}
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-pine-950/55 py-2 font-display text-xs font-semibold text-festive-cream ring-1 ring-white/15 transition hover:bg-white/10 disabled:opacity-40"
-                >
-                  <Undo2 className="h-3.5 w-3.5" />
-                  {t.decorate.undo}
-                </button>
-                <button
-                  type="button"
-                  disabled={redoStrokes.length === 0}
-                  onClick={redoStroke}
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-pine-950/55 py-2 font-display text-xs font-semibold text-festive-cream ring-1 ring-white/15 transition hover:bg-white/10 disabled:opacity-40"
-                >
-                  <Redo2 className="h-3.5 w-3.5" />
-                  {t.decorate.redo}
-                </button>
-              </div>
-
-              {/* 6 Brush Cards Grid */}
-              <div className="grid grid-cols-3 gap-2">
-                {BRUSH_LIST.map((b) => {
-                  const selected = activeBrush === b;
-                  return (
-                    <button
-                      key={b}
-                      type="button"
-                      onClick={() => setActiveBrush(b)}
-                      className={`flex flex-col items-center rounded-2xl p-2 transition ${
-                        selected
-                          ? 'bg-pine-950/90 ring-2 ring-festive-gold shadow-glow'
-                          : 'bg-pine-950/45 ring-1 ring-white/10 hover:bg-pine-950/70'
-                      }`}
-                    >
-                      <BrushPreview brush={b} color={brushColor} />
-                      <span className="mt-1 font-display text-[11px] font-semibold text-festive-cream">
-                        {t.decorate.brushes[b]}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Color Swatches */}
-              <div>
-                <div className="mb-2 flex items-center justify-between text-xs font-semibold text-festive-cream/85">
-                  <span>{t.decorate.color}</span>
+            {/* DRAW TAB */}
+            {tab === 'draw' && (
+              <div className="mt-4 space-y-5">
+                {/* Clean rectangular Undo / Redo */}
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={strokes.length === 0}
+                    onClick={undoStroke}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-festive-cream/12 bg-pine-950/55 py-2 text-xs font-semibold text-festive-cream transition hover:border-festive-cream/30 disabled:opacity-35"
+                  >
+                    <Undo2 className="h-3.5 w-3.5" />
+                    {t.decorate.undo}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={redoStrokes.length === 0}
+                    onClick={redoStroke}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-festive-cream/12 bg-pine-950/55 py-2 text-xs font-semibold text-festive-cream transition hover:border-festive-cream/30 disabled:opacity-35"
+                  >
+                    <Redo2 className="h-3.5 w-3.5" />
+                    {t.decorate.redo}
+                  </button>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {COLOR_SWATCHES.map((hex) => {
-                    const active = brushColor === hex;
+
+                {/* 6 Brush Cards */}
+                <div className="grid grid-cols-3 gap-2">
+                  {BRUSH_LIST.map((b) => {
+                    const selected = activeBrush === b;
                     return (
                       <button
-                        key={hex}
+                        key={b}
                         type="button"
-                        aria-label={`Color ${hex}`}
-                        onClick={() => {
-                          setBrushColor(hex);
-                          if (activeBrush === 'eraser') setActiveBrush('glossy');
-                        }}
-                        style={{ backgroundColor: hex }}
-                        className={`h-7 w-7 rounded-full border-2 transition ${
-                          active
-                            ? 'scale-110 border-festive-gold ring-2 ring-festive-gold/50'
-                            : 'border-white/40 hover:scale-105'
+                        onClick={() => setActiveBrush(b)}
+                        className={`flex flex-col items-center rounded-lg border p-2 transition ${
+                          selected
+                            ? 'border-festive-gold bg-pine-950/90'
+                            : 'border-festive-cream/10 bg-pine-950/40 hover:border-festive-cream/25'
                         }`}
-                      />
+                      >
+                        <BrushPreview brush={b} color={brushColor} />
+                        <span
+                          className={`mt-1 text-[11px] font-medium ${
+                            selected ? 'text-festive-gold' : 'text-festive-cream/80'
+                          }`}
+                        >
+                          {t.decorate.brushes[b]}
+                        </span>
+                      </button>
                     );
                   })}
                 </div>
-              </div>
 
-              {/* Brush Size Slider */}
-              <div>
-                <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-festive-cream/85">
-                  <span>{t.decorate.brushSize}</span>
-                  <span className="rounded-md bg-pine-950/60 px-2 py-0.5 font-display text-festive-gold">
-                    {brushSize}px
+                {/* Color Swatches */}
+                <div>
+                  <span className="mb-2 block text-xs font-semibold uppercase tracking-wider text-festive-cream/70">
+                    {t.decorate.color}
                   </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {COLOR_SWATCHES.map((hex) => {
+                      const active = brushColor === hex;
+                      return (
+                        <button
+                          key={hex}
+                          type="button"
+                          aria-label={`Color ${hex}`}
+                          onClick={() => {
+                            setBrushColor(hex);
+                            if (activeBrush === 'eraser') setActiveBrush('glossy');
+                          }}
+                          style={{ backgroundColor: hex }}
+                          className={`h-7 w-7 rounded-md border transition ${
+                            active
+                              ? 'scale-105 border-festive-gold ring-2 ring-festive-gold/50 ring-offset-2 ring-offset-pine-900'
+                              : 'border-white/25 hover:scale-105'
+                          }`}
+                        />
+                      );
+                    })}
+                  </div>
                 </div>
-                <input
-                  type="range"
-                  min={6}
-                  max={42}
-                  value={brushSize}
-                  onChange={(e) => setBrushSize(Number(e.target.value))}
-                  className="festive-slider w-full"
-                />
+
+                {/* Brush Size Slider */}
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-festive-cream/80">
+                    <span>{t.decorate.brushSize}</span>
+                    <span className="font-mono text-xs text-festive-gold">{brushSize}px</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={6}
+                    max={42}
+                    value={brushSize}
+                    onChange={(e) => setBrushSize(Number(e.target.value))}
+                    className="festive-slider w-full"
+                  />
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* STICKERS & CUT-OUTS TAB CONTENT */}
-          {tab !== 'draw' && (
-            <div className="mt-4 space-y-4">
-              <p className="text-xs leading-relaxed text-festive-cream/80">
-                {tab === 'cutouts' ? t.decorate.cutoutHint : t.decorate.stickerHint}
-              </p>
+            {/* STICKERS & CUT-OUTS TAB */}
+            {tab !== 'draw' && (
+              <div className="mt-4 space-y-4">
+                <p className="text-xs leading-relaxed text-festive-cream/70">
+                  {tab === 'cutouts' ? t.decorate.cutoutHint : t.decorate.stickerHint}
+                </p>
 
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                {filteredAssets.map((asset) => (
-                  <button
-                    key={asset.id}
-                    type="button"
-                    onClick={() => addSticker(asset.id)}
-                    className="group flex flex-col items-center justify-center gap-1 rounded-2xl bg-pine-950/50 p-2.5 ring-1 ring-white/10 transition hover:scale-105 hover:bg-pine-950/80 hover:ring-festive-gold/60"
-                  >
-                    <img
-                      src={asset.svg}
-                      alt={lang === 'es' ? asset.labelEs : asset.labelEn}
-                      className="h-11 w-11 object-contain drop-shadow"
-                    />
-                    <span className="w-full truncate text-center text-[10px] font-medium text-festive-cream/90">
-                      {lang === 'es' ? asset.labelEs : asset.labelEn}
-                    </span>
-                  </button>
-                ))}
-              </div>
-
-              {/* Active Sticker Transform Controls */}
-              {selectedSticker && (
-                <div className="space-y-2.5 rounded-2xl bg-pine-950/65 p-3 ring-1 ring-festive-gold/40">
-                  <div className="flex items-center justify-between">
-                    <span className="font-display text-xs font-bold text-festive-gold">
-                      {t.decorate.scaleLabel} & {t.decorate.rotateLabel}
-                    </span>
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                  {filteredAssets.map((asset) => (
                     <button
+                      key={asset.id}
                       type="button"
-                      onClick={() => removeSticker(selectedSticker.id)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-red-500/25 px-2 py-1 text-[11px] font-semibold text-red-200 hover:bg-red-500/45"
+                      onClick={() => addSticker(asset.id)}
+                      className="flex flex-col items-center justify-center gap-1 rounded-lg border border-festive-cream/10 bg-pine-950/45 p-2.5 transition hover:border-festive-gold/55 hover:bg-pine-950/80"
                     >
-                      <Trash2 className="h-3 w-3" />
-                      {t.decorate.deleteSelected}
+                      <img
+                        src={asset.svg}
+                        alt={lang === 'es' ? asset.labelEs : asset.labelEn}
+                        className="h-11 w-11 object-contain"
+                      />
+                      <span className="w-full truncate text-center text-[10px] font-medium text-festive-cream/85">
+                        {lang === 'es' ? asset.labelEs : asset.labelEn}
+                      </span>
                     </button>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="mb-1 flex items-center gap-1 text-[11px] text-festive-cream/80">
-                        <Scaling className="h-3 w-3 text-festive-gold" />
-                        {t.decorate.scaleLabel} ({Math.round(selectedSticker.scale * 100)}%)
-                      </label>
-                      <input
-                        type="range"
-                        min={0.4}
-                        max={2.2}
-                        step={0.05}
-                        value={selectedSticker.scale}
-                        onChange={(e) =>
-                          updateSticker(selectedSticker.id, { scale: Number(e.target.value) })
-                        }
-                        className="festive-slider w-full"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 flex items-center gap-1 text-[11px] text-festive-cream/80">
-                        <RotateCw className="h-3 w-3 text-festive-gold" />
-                        {t.decorate.rotateLabel} ({selectedSticker.rotation}°)
-                      </label>
-                      <input
-                        type="range"
-                        min={-180}
-                        max={180}
-                        step={5}
-                        value={selectedSticker.rotation}
-                        onChange={(e) =>
-                          updateSticker(selectedSticker.id, { rotation: Number(e.target.value) })
-                        }
-                        className="festive-slider w-full"
-                      />
-                    </div>
-                  </div>
+                  ))}
                 </div>
-              )}
-            </div>
-          )}
 
-          {/* SHARED FOOTER CONTROLS: Caption + Frame Style + Actions */}
-          <div className="mt-5 space-y-4 border-t border-white/10 pt-4">
-            {/* Caption */}
+                {selectedSticker && (
+                  <div className="space-y-3 rounded-lg border border-festive-gold/35 bg-pine-950/60 p-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-festive-gold">
+                        {t.decorate.scaleLabel} & {t.decorate.rotateLabel}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => removeSticker(selectedSticker.id)}
+                        className="inline-flex items-center gap-1 text-[11px] font-medium text-red-300 underline decoration-red-400/40 underline-offset-4 hover:text-red-200"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        {t.decorate.deleteSelected}
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="mb-1 flex items-center gap-1 text-[11px] text-festive-cream/75">
+                          <Scaling className="h-3 w-3 text-festive-gold" />
+                          {t.decorate.scaleLabel} ({Math.round(selectedSticker.scale * 100)}%)
+                        </label>
+                        <input
+                          type="range"
+                          min={0.4}
+                          max={2.2}
+                          step={0.05}
+                          value={selectedSticker.scale}
+                          onChange={(e) =>
+                            updateSticker(selectedSticker.id, { scale: Number(e.target.value) })
+                          }
+                          className="festive-slider w-full"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 flex items-center gap-1 text-[11px] text-festive-cream/75">
+                          <RotateCw className="h-3 w-3 text-festive-gold" />
+                          {t.decorate.rotateLabel} ({selectedSticker.rotation}°)
+                        </label>
+                        <input
+                          type="range"
+                          min={-180}
+                          max={180}
+                          step={5}
+                          value={selectedSticker.rotation}
+                          onChange={(e) =>
+                            updateSticker(selectedSticker.id, { rotation: Number(e.target.value) })
+                          }
+                          className="festive-slider w-full"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* FOOTER CONTROLS: Caption + Frame Style + Clean Architectural Actions */}
+          <div className="mt-6 space-y-4 border-t border-festive-cream/10 pt-4">
             <div>
               <label
                 htmlFor="strip-caption-input"
-                className="mb-1.5 block text-xs font-semibold text-festive-cream/85"
+                className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-festive-cream/70"
               >
                 {t.decorate.captionLabel}
               </label>
@@ -581,13 +640,12 @@ export function DecorateStep() {
                 value={caption}
                 onChange={(e) => setCaption(e.target.value)}
                 placeholder={t.decorate.captionPlaceholder}
-                className="w-full rounded-xl bg-pine-950/70 px-3.5 py-2.5 font-festive text-base text-festive-cream placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-festive-gold"
+                className="w-full rounded-lg border border-festive-cream/12 bg-pine-950/65 px-3.5 py-2.5 font-festive text-base text-festive-cream placeholder:text-white/30 focus:border-festive-gold focus:outline-none"
               />
             </div>
 
-            {/* Frame Border Selector */}
             <div>
-              <span className="mb-2 block text-xs font-semibold text-festive-cream/85">
+              <span className="mb-2 block text-xs font-semibold uppercase tracking-wider text-festive-cream/70">
                 {t.decorate.frameStyle}
               </span>
               <div className="grid grid-cols-5 gap-2">
@@ -599,8 +657,10 @@ export function DecorateStep() {
                       type="button"
                       title={lang === 'es' ? f.nameEs : f.nameEn}
                       onClick={() => setFrameId(f.id)}
-                      className={`h-10 rounded-xl border-2 transition ${f.previewClass} ${
-                        active ? 'scale-105 ring-2 ring-festive-gold ring-offset-2 ring-offset-pine-900' : 'opacity-85 hover:opacity-100'
+                      className={`h-10 rounded-lg border transition ${f.previewClass} ${
+                        active
+                          ? 'ring-2 ring-festive-gold ring-offset-2 ring-offset-pine-900'
+                          : 'opacity-80 hover:opacity-100'
                       }`}
                     />
                   );
@@ -608,7 +668,6 @@ export function DecorateStep() {
               </div>
             </div>
 
-            {/* Secondary Actions Row */}
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -630,7 +689,6 @@ export function DecorateStep() {
               </button>
             </div>
 
-            {/* Primary CTA to Snow Globe 3D */}
             <button
               type="button"
               onClick={() => setActiveStep('snowglobe')}
