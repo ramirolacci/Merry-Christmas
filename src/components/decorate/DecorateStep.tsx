@@ -96,6 +96,23 @@ export function DecorateStep() {
   const [stageHeight, setStageHeight] = useState<number>(720);
   const [isSaving, setIsSaving] = useState(false);
   const [liveTick, setLiveTick] = useState(0);
+  const [showSizePopup, setShowSizePopup] = useState(false);
+  const sizePopupTimerRef = useRef<number | null>(null);
+
+  const triggerSizePopup = () => {
+    setShowSizePopup(true);
+    if (sizePopupTimerRef.current) window.clearTimeout(sizePopupTimerRef.current);
+    sizePopupTimerRef.current = window.setTimeout(() => {
+      setShowSizePopup(false);
+    }, 900);
+  };
+
+  useEffect(
+    () => () => {
+      if (sizePopupTimerRef.current) window.clearTimeout(sizePopupTimerRef.current);
+    },
+    [],
+  );
 
   const hasAnyPhoto = photos.some(Boolean);
   const selectedSticker = stickers.find((s) => s.id === selectedStickerId) ?? null;
@@ -634,17 +651,46 @@ export function DecorateStep() {
                   </div>
                   <div className="flex items-center gap-3">
                     <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-festive-cream/45" />
-                    <input
-                      type="range"
-                      min={6}
-                      max={42}
-                      value={brushSize}
-                      onChange={(e) => setBrushSize(Number(e.target.value))}
-                      style={{
-                        background: `linear-gradient(to right, #ecc44d 0%, #ecc44d ${((brushSize - 6) / (42 - 6)) * 100}%, rgba(247, 243, 227, 0.18) ${((brushSize - 6) / (42 - 6)) * 100}%, rgba(247, 243, 227, 0.18) 100%)`,
-                      }}
-                      className="festive-slider w-full"
-                    />
+                    <div className="relative flex w-full items-center">
+                      {(() => {
+                        const ratio = (brushSize - 6) / (42 - 6);
+                        const trackPct = ratio * 100;
+                        const displayPct = Math.round(10 + ratio * 90);
+                        return (
+                          <>
+                            <div
+                              aria-live="polite"
+                              style={{ left: `calc(${trackPct}% + ${8 - ratio * 16}px)` }}
+                              className={`pointer-events-none absolute -top-9 z-20 -translate-x-1/2 rounded-md border border-festive-gold/40 bg-pine-950 px-2 py-0.5 font-mono text-[11px] font-semibold text-festive-gold shadow-md transition-opacity duration-150 ${
+                                showSizePopup ? 'opacity-100' : 'opacity-0'
+                              }`}
+                            >
+                              {displayPct}%
+                              <span
+                                aria-hidden="true"
+                                className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 border-b border-r border-festive-gold/40 bg-pine-950"
+                              />
+                            </div>
+                            <input
+                              type="range"
+                              min={6}
+                              max={42}
+                              value={brushSize}
+                              onPointerDown={() => setShowSizePopup(true)}
+                              onPointerUp={triggerSizePopup}
+                              onChange={(e) => {
+                                setBrushSize(Number(e.target.value));
+                                triggerSizePopup();
+                              }}
+                              style={{
+                                background: `linear-gradient(to right, #ecc44d 0%, #ecc44d ${trackPct}%, rgba(247, 243, 227, 0.18) ${trackPct}%, rgba(247, 243, 227, 0.18) 100%)`,
+                              }}
+                              className="festive-slider w-full"
+                            />
+                          </>
+                        );
+                      })()}
+                    </div>
                     <span className="h-3.5 w-3.5 shrink-0 rounded-full bg-festive-cream/45" />
                   </div>
                 </div>
