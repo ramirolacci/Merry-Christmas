@@ -16,7 +16,7 @@ export function Header() {
   const { lang, setLanguage, t } = useTranslation();
 
   return (
-    <header className="relative z-20 mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
+    <header className="relative z-20 mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:py-3">
       {/* Brand */}
       <button
         type="button"

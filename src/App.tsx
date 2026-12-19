@@ -35,7 +35,7 @@ export default function App() {
       <SnowfallBg />
       <Header />
 
-      <main className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 pb-10 pt-2 sm:px-6">
+      <main className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col px-4 pb-8 pt-1 sm:px-6 lg:pb-4">
         <Suspense fallback={<StepFallback />}>
           {activeStep === 'snap' && <SnapStep />}
           {activeStep === 'decorate' && <DecorateStep />}

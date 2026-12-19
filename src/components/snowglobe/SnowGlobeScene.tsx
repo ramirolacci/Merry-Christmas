@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useEffect, useMemo, useRef, type ComponentRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, ContactShadows } from '@react-three/drei';
 import * as THREE from 'three';
 import { GLOBE_BASE_COLORS } from '../../data/frames';
@@ -194,9 +194,16 @@ function FallingSnow({
 interface SnowGlobeSceneProps {
   exportGroupRef?: React.MutableRefObject<THREE.Group | null>;
   forceSpinSpeed?: number;
+  resetViewSignal?: number;
 }
 
-export function SnowGlobeScene({ exportGroupRef, forceSpinSpeed = 0 }: SnowGlobeSceneProps) {
+export function SnowGlobeScene({
+  exportGroupRef,
+  forceSpinSpeed = 0,
+  resetViewSignal = 0,
+}: SnowGlobeSceneProps) {
+  const { camera } = useThree();
+  const controlsRef = useRef<ComponentRef<typeof OrbitControls> | null>(null);
   const photos = useBoothStore((s) => s.photos);
   const frameId = useBoothStore((s) => s.frameId);
   const caption = useBoothStore((s) => s.caption);
@@ -218,6 +225,19 @@ export function SnowGlobeScene({ exportGroupRef, forceSpinSpeed = 0 }: SnowGlobe
       shakeImpulseRef.current = 1.6;
     }
   }, [globe.shakeCount]);
+
+  // Reset camera & orbit controls smoothly when user clicks "Centrar vista"
+  useEffect(() => {
+    if (resetViewSignal === 0) return;
+    camera.position.set(0, 2.2, 6.8);
+    if (controlsRef.current) {
+      controlsRef.current.target.set(0, 0, 0);
+      controlsRef.current.update();
+    }
+    if (rootGroupRef.current) {
+      rootGroupRef.current.rotation.y = 0;
+    }
+  }, [resetViewSignal, camera]);
 
   // Build dynamic decorated photo strip texture
   const stripCanvas = useMemo(() => {
@@ -419,6 +439,7 @@ export function SnowGlobeScene({ exportGroupRef, forceSpinSpeed = 0 }: SnowGlobe
       />
 
       <OrbitControls
+        ref={controlsRef}
         enablePan={false}
         minDistance={4.2}
         maxDistance={9.8}
