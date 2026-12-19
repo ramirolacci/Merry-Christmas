@@ -90,6 +90,76 @@ export const STICKER_ASSETS: StickerAsset[] = [
       <ellipse cx="38" cy="36" rx="10" ry="6" fill="#ffffff" opacity="0.65" transform="rotate(-25 38 36)"/>
     </svg>`),
   },
+  {
+    id: 'santa-beard',
+    labelEs: 'Barba Santa',
+    labelEn: 'Santa Beard',
+    category: 'cutout',
+    svg: encodeSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+      <path d="M20 34 C18 76, 48 108, 80 110 C112 108, 142 76, 140 34 C126 48, 106 42, 80 54 C54 42, 34 48, 20 34 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="3"/>
+      <path d="M40 34 Q60 18 80 34 Q100 18 120 34 Q100 50 80 42 Q60 50 40 34 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2.5"/>
+    </svg>`),
+  },
+  {
+    id: 'frost-crown',
+    labelEs: 'Corona Hielo',
+    labelEn: 'Frost Crown',
+    category: 'cutout',
+    svg: encodeSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100">
+      <polygon points="18,82 28,30 56,56 80,14 104,56 132,30 142,82" fill="#ecc44d" stroke="#b45309" stroke-width="3" stroke-linejoin="round"/>
+      <rect x="16" y="76" width="128" height="14" rx="5" fill="#d97706"/>
+      <circle cx="80" cy="48" r="7" fill="#38bdf8" stroke="#e0f2fe" stroke-width="2"/>
+      <circle cx="46" cy="64" r="5" fill="#ef4444"/>
+      <circle cx="114" cy="64" r="5" fill="#ef4444"/>
+    </svg>`),
+  },
+  {
+    id: 'holly-headband',
+    labelEs: 'Vincha Muérdago',
+    labelEn: 'Holly Band',
+    category: 'cutout',
+    svg: encodeSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 110">
+      <path d="M24 96 C26 24, 154 24, 156 96" fill="none" stroke="#991b1b" stroke-width="11" stroke-linecap="round"/>
+      <path d="M88 38 Q56 12 46 38 Q68 44 88 38 Z" fill="#16a34a" stroke="#14532d" stroke-width="2.5"/>
+      <path d="M92 38 Q124 12 134 38 Q112 44 92 38 Z" fill="#15803d" stroke="#14532d" stroke-width="2.5"/>
+      <circle cx="90" cy="36" r="8" fill="#ef4444"/>
+      <circle cx="81" cy="43" r="7" fill="#dc2626"/>
+      <circle cx="99" cy="43" r="7" fill="#dc2626"/>
+    </svg>`),
+  },
+  {
+    id: 'holiday-bowtie',
+    labelEs: 'Moño Elegante',
+    labelEn: 'Holiday Bowtie',
+    category: 'cutout',
+    svg: encodeSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 90">
+      <polygon points="75,45 18,16 18,74" fill="#991b1b" stroke="#ecc44d" stroke-width="3" stroke-linejoin="round"/>
+      <polygon points="75,45 132,16 132,74" fill="#991b1b" stroke="#ecc44d" stroke-width="3" stroke-linejoin="round"/>
+      <rect x="63" y="30" width="24" height="30" rx="7" fill="#dc2626" stroke="#ecc44d" stroke-width="3"/>
+    </svg>`),
+  },
+  {
+    id: 'cozy-earmuffs',
+    labelEs: 'Orejeras',
+    labelEn: 'Earmuffs',
+    category: 'cutout',
+    svg: encodeSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 120">
+      <path d="M30 74 C30 14, 150 14, 150 74" fill="none" stroke="#15803d" stroke-width="10" stroke-linecap="round"/>
+      <ellipse cx="28" cy="82" rx="18" ry="24" fill="#dc2626" stroke="#f8fafc" stroke-width="5"/>
+      <ellipse cx="152" cy="82" rx="18" ry="24" fill="#dc2626" stroke="#f8fafc" stroke-width="5"/>
+    </svg>`),
+  },
+  {
+    id: 'star-glasses',
+    labelEs: 'Lentes Estrella',
+    labelEn: 'Star Glasses',
+    category: 'cutout',
+    svg: encodeSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 90">
+      <polygon points="46,12 56,34 80,36 62,52 68,76 46,63 24,76 30,52 12,36 36,34" fill="rgba(236,196,77,0.35)" stroke="#ecc44d" stroke-width="6" stroke-linejoin="round"/>
+      <polygon points="134,12 144,34 168,36 150,52 156,76 134,63 112,76 118,52 100,36 124,34" fill="rgba(236,196,77,0.35)" stroke="#ecc44d" stroke-width="6" stroke-linejoin="round"/>
+      <line x1="74" y1="42" x2="106" y2="42" stroke="#ecc44d" stroke-width="6" stroke-linecap="round"/>
+    </svg>`),
+  },
 
   // Stickers
   {
@@ -196,6 +266,110 @@ export const STICKER_ASSETS: StickerAsset[] = [
       <path d="M58 50 L40 82 L54 76 L64 54 Z" fill="#b91c1c"/>
       <path d="M72 50 L90 82 L76 76 L66 54 Z" fill="#b91c1c"/>
       <circle cx="65" cy="44" r="10" fill="#ef4444" stroke="#facc15" stroke-width="3"/>
+    </svg>`),
+  },
+  {
+    id: 'christmas-tree',
+    labelEs: 'Árbol Navidad',
+    labelEn: 'Holiday Tree',
+    category: 'sticker',
+    svg: encodeSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 130">
+      <rect x="50" y="96" width="20" height="24" rx="3" fill="#78350f"/>
+      <polygon points="60,22 22,74 98,74" fill="#16a34a" stroke="#14532d" stroke-width="3" stroke-linejoin="round"/>
+      <polygon points="60,46 16,102 104,102" fill="#15803d" stroke="#14532d" stroke-width="3" stroke-linejoin="round"/>
+      <polygon points="60,8 65,20 78,20 68,28 72,40 60,32 48,40 52,28 42,20 55,20" fill="#ecc44d"/>
+      <circle cx="48" cy="64" r="5" fill="#ef4444"/>
+      <circle cx="72" cy="70" r="5" fill="#ecc44d"/>
+      <circle cx="56" cy="88" r="5" fill="#38bdf8"/>
+      <circle cx="78" cy="92" r="5" fill="#ef4444"/>
+    </svg>`),
+  },
+  {
+    id: 'ornament-ball',
+    labelEs: 'Esfera Roja',
+    labelEn: 'Ornament',
+    category: 'sticker',
+    svg: encodeSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 130">
+      <rect x="44" y="16" width="22" height="14" rx="3" fill="#ecc44d"/>
+      <circle cx="55" cy="12" r="6" fill="none" stroke="#ecc44d" stroke-width="4"/>
+      <circle cx="55" cy="72" r="42" fill="#dc2626" stroke="#991b1b" stroke-width="3"/>
+      <path d="M18 68 Q55 86 92 68" fill="none" stroke="#ecc44d" stroke-width="6"/>
+      <ellipse cx="40" cy="52" rx="10" ry="6" fill="#ffffff" opacity="0.45" transform="rotate(-30 40 52)"/>
+    </svg>`),
+  },
+  {
+    id: 'golden-bell',
+    labelEs: 'Campana',
+    labelEn: 'Jingle Bell',
+    category: 'sticker',
+    svg: encodeSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <path d="M60 18 C36 18, 28 46, 20 84 L100 84 C92 46, 84 18, 60 18 Z" fill="#ecc44d" stroke="#b45309" stroke-width="3.5" stroke-linejoin="round"/>
+      <circle cx="60" cy="94" r="10" fill="#d97706"/>
+      <path d="M36 74 L84 74" stroke="#fef08a" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="60" cy="18" r="7" fill="#dc2626"/>
+    </svg>`),
+  },
+  {
+    id: 'stocking',
+    labelEs: 'Bota Navidad',
+    labelEn: 'Stocking',
+    category: 'sticker',
+    svg: encodeSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 130">
+      <path d="M44 26 L86 26 L86 84 C86 106, 60 116, 38 112 C22 109, 18 90, 32 80 L44 72 Z" fill="#dc2626" stroke="#991b1b" stroke-width="3"/>
+      <rect x="38" y="14" width="54" height="22" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="3"/>
+      <circle cx="65" cy="56" r="6" fill="#ecc44d"/>
+    </svg>`),
+  },
+  {
+    id: 'hot-cocoa',
+    labelEs: 'Chocolate',
+    labelEn: 'Hot Cocoa',
+    category: 'sticker',
+    svg: encodeSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <path d="M84 56 C106 56, 106 86, 84 86" fill="none" stroke="#dc2626" stroke-width="9" stroke-linecap="round"/>
+      <rect x="24" y="44" width="62" height="58" rx="12" fill="#dc2626" stroke="#991b1b" stroke-width="3"/>
+      <ellipse cx="55" cy="44" rx="28" ry="8" fill="#78350f"/>
+      <rect x="38" y="34" width="12" height="10" rx="3" fill="#ffffff"/>
+      <rect x="54" y="36" width="12" height="10" rx="3" fill="#fef3c7"/>
+      <path d="M42 22 Q46 14 42 8 M56 24 Q60 16 56 10 M70 22 Q74 14 70 8" fill="none" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round"/>
+    </svg>`),
+  },
+  {
+    id: 'wreath',
+    labelEs: 'Corona',
+    labelEn: 'Wreath',
+    category: 'sticker',
+    svg: encodeSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="36" fill="none" stroke="#15803d" stroke-width="20"/>
+      <circle cx="60" cy="60" r="36" fill="none" stroke="#16a34a" stroke-width="10" stroke-dasharray="10 8"/>
+      <circle cx="34" cy="44" r="4.5" fill="#ef4444"/>
+      <circle cx="86" cy="44" r="4.5" fill="#ecc44d"/>
+      <circle cx="32" cy="76" r="4.5" fill="#ecc44d"/>
+      <circle cx="88" cy="76" r="4.5" fill="#ef4444"/>
+      <circle cx="60" cy="24" r="8" fill="#dc2626" stroke="#ecc44d" stroke-width="2"/>
+    </svg>`),
+  },
+  {
+    id: 'cozy-mitten',
+    labelEs: 'Guante',
+    labelEn: 'Mitten',
+    category: 'sticker',
+    svg: encodeSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <path d="M42 36 C42 14, 86 14, 86 38 L86 84 L42 84 Z" fill="#16a34a" stroke="#14532d" stroke-width="3"/>
+      <path d="M42 56 C24 52, 18 70, 32 78 L44 80 Z" fill="#16a34a" stroke="#14532d" stroke-width="3"/>
+      <rect x="38" y="82" width="52" height="20" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="3"/>
+      <circle cx="64" cy="52" r="7" fill="#ecc44d"/>
+    </svg>`),
+  },
+  {
+    id: 'magic-sparkles',
+    labelEs: 'Destellos',
+    labelEn: 'Sparkles',
+    category: 'sticker',
+    svg: encodeSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <path d="M56 12 L64 46 L98 54 L64 62 L56 96 L48 62 L14 54 L48 46 Z" fill="#ecc44d" stroke="#fef08a" stroke-width="2"/>
+      <path d="M92 72 L96 86 L110 90 L96 94 L92 108 L88 94 L74 90 L88 86 Z" fill="#fef08a"/>
+      <path d="M26 16 L29 26 L39 29 L29 32 L26 42 L23 32 L13 29 L23 26 Z" fill="#ffffff"/>
     </svg>`),
   },
 ];
