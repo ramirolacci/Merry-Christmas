@@ -12,7 +12,9 @@ import {
   Sticker as StickerIcon,
   Crown,
   RotateCw,
-  Scaling,
+  RotateCcw,
+  Plus,
+  Minus,
 } from 'lucide-react';
 import {
   useBoothStore,
@@ -331,57 +333,82 @@ export function DecorateStep() {
           ref={stageRef}
           className="relative flex min-h-[640px] flex-1 items-center justify-center overflow-hidden rounded-2xl border border-festive-cream/10 bg-pine-950/60 shadow-festive"
         >
-          {/* Clean contextual toolbar on canvas stage when a sticker is selected (never clutters right grid) */}
+          {/* Symmetrical right-side vertical dock for selected sticker (NEVER overlaps the photo strip!) */}
           {selectedSticker && tab !== 'draw' && (
-            <div className="absolute left-1/2 top-3.5 z-20 flex -translate-x-1/2 items-center gap-4 rounded-lg border border-festive-cream/12 bg-pine-900/95 px-3.5 py-2 text-xs text-festive-cream shadow-lg backdrop-blur-sm">
-              <div className="flex items-center gap-2">
-                <Scaling className="h-3.5 w-3.5 text-festive-gold" />
-                <input
-                  type="range"
-                  aria-label={t.decorate.scaleLabel}
-                  min={0.4}
-                  max={2.2}
-                  step={0.05}
-                  value={selectedSticker.scale}
-                  onChange={(e) =>
-                    updateSticker(selectedSticker.id, { scale: Number(e.target.value) })
-                  }
-                  className="festive-slider w-20 sm:w-24"
-                />
-                <span className="min-w-[2.4rem] font-mono text-[11px] text-festive-cream/80">
-                  {Math.round(selectedSticker.scale * 100)}%
-                </span>
-              </div>
+            <div className="absolute right-3.5 top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-1 rounded-lg border border-festive-cream/12 bg-pine-900/90 p-1.5 text-festive-cream shadow-lg backdrop-blur-sm">
+              {/* Size step controls */}
+              <button
+                type="button"
+                title={`${t.decorate.scaleLabel} +`}
+                aria-label={`${t.decorate.scaleLabel} +`}
+                onClick={() =>
+                  updateSticker(selectedSticker.id, {
+                    scale: Math.min(2.2, Number((selectedSticker.scale + 0.15).toFixed(2))),
+                  })
+                }
+                className="rounded p-1.5 transition hover:bg-white/10 hover:text-festive-gold"
+              >
+                <Plus className="h-3.5 w-3.5" />
+              </button>
+              <span className="font-mono text-[10px] font-semibold text-festive-cream/85">
+                {Math.round(selectedSticker.scale * 100)}%
+              </span>
+              <button
+                type="button"
+                title={`${t.decorate.scaleLabel} -`}
+                aria-label={`${t.decorate.scaleLabel} -`}
+                onClick={() =>
+                  updateSticker(selectedSticker.id, {
+                    scale: Math.max(0.4, Number((selectedSticker.scale - 0.15).toFixed(2))),
+                  })
+                }
+                className="rounded p-1.5 transition hover:bg-white/10 hover:text-festive-gold"
+              >
+                <Minus className="h-3.5 w-3.5" />
+              </button>
 
-              <div className="h-4 w-px bg-festive-cream/15" />
+              <div className="my-1 h-px w-6 bg-festive-cream/15" />
 
-              <div className="flex items-center gap-2">
-                <RotateCw className="h-3.5 w-3.5 text-festive-gold" />
-                <input
-                  type="range"
-                  aria-label={t.decorate.rotateLabel}
-                  min={-180}
-                  max={180}
-                  step={5}
-                  value={selectedSticker.rotation}
-                  onChange={(e) =>
-                    updateSticker(selectedSticker.id, { rotation: Number(e.target.value) })
-                  }
-                  className="festive-slider w-20 sm:w-24"
-                />
-                <span className="min-w-[2.4rem] font-mono text-[11px] text-festive-cream/80">
-                  {selectedSticker.rotation}°
-                </span>
-              </div>
+              {/* Rotation step controls */}
+              <button
+                type="button"
+                title={`${t.decorate.rotateLabel} +15°`}
+                aria-label={`${t.decorate.rotateLabel} +15°`}
+                onClick={() =>
+                  updateSticker(selectedSticker.id, {
+                    rotation: ((selectedSticker.rotation + 15 + 180) % 360) - 180,
+                  })
+                }
+                className="rounded p-1.5 transition hover:bg-white/10 hover:text-festive-gold"
+              >
+                <RotateCw className="h-3.5 w-3.5" />
+              </button>
+              <span className="font-mono text-[10px] font-semibold text-festive-cream/85">
+                {selectedSticker.rotation}°
+              </span>
+              <button
+                type="button"
+                title={`${t.decorate.rotateLabel} -15°`}
+                aria-label={`${t.decorate.rotateLabel} -15°`}
+                onClick={() =>
+                  updateSticker(selectedSticker.id, {
+                    rotation: ((selectedSticker.rotation - 15 + 540) % 360) - 180,
+                  })
+                }
+                className="rounded p-1.5 transition hover:bg-white/10 hover:text-festive-gold"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+              </button>
 
-              <div className="h-4 w-px bg-festive-cream/15" />
+              <div className="my-1 h-px w-6 bg-festive-cream/15" />
 
+              {/* Delete selected sticker */}
               <button
                 type="button"
                 title={t.decorate.deleteSelected}
                 aria-label={t.decorate.deleteSelected}
                 onClick={() => removeSticker(selectedSticker.id)}
-                className="rounded p-1 text-festive-cream/70 transition hover:bg-red-500/20 hover:text-red-300"
+                className="rounded p-1.5 text-festive-cream/70 transition hover:bg-red-500/20 hover:text-red-300"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -422,8 +449,8 @@ export function DecorateStep() {
             </button>
           </div>
 
-          {/* Scrollable Strip Canvas Container */}
-          <div className="flex h-full w-full items-center justify-center overflow-auto py-5 pl-16 pr-6">
+          {/* Scrollable Strip Canvas Container (balanced left/right padding for both docks) */}
+          <div className="flex h-full w-full items-center justify-center overflow-auto px-16 py-5">
             <div
               className="relative shrink-0 transition-all duration-150"
               style={{
@@ -498,7 +525,7 @@ export function DecorateStep() {
 
             {/* DRAW TAB */}
             {tab === 'draw' && (
-              <div className="mt-4 flex h-[356px] flex-col justify-between space-y-4 overflow-y-auto pr-1">
+              <div className="mt-4 flex h-[388px] flex-col justify-between space-y-4">
                 {/* Compact studio history toolbar (no giant ghost boxes) */}
                 <div className="flex items-center justify-between rounded-lg bg-pine-950/65 px-2.5 py-1.5">
                   <div className="flex items-center gap-1">
@@ -609,16 +636,16 @@ export function DecorateStep() {
 
             {/* STICKERS & CUT-OUTS TAB */}
             {tab !== 'draw' && (
-              <div className="mt-4 flex h-[356px] flex-col gap-3 overflow-y-auto pr-1">
-                <div className="flex shrink-0 items-center justify-between gap-2">
-                  <p className="text-xs leading-relaxed text-festive-cream/70">
+              <div className="mt-4 flex h-[388px] flex-col gap-3">
+                <div className="flex h-5 shrink-0 items-center justify-between gap-2">
+                  <p className="truncate text-xs text-festive-cream/70">
                     {tab === 'cutouts' ? t.decorate.cutoutHint : t.decorate.stickerHint}
                   </p>
                   {stickers.length > 0 && (
                     <button
                       type="button"
                       onClick={clearStickers}
-                      className="shrink-0 text-[11px] font-medium text-festive-cream/60 underline decoration-festive-cream/25 underline-offset-4 transition hover:text-red-300"
+                      className="shrink-0 text-[11px] font-medium text-festive-cream/65 underline decoration-festive-cream/25 underline-offset-4 transition hover:text-red-300"
                     >
                       {t.decorate.clearStickers}
                     </button>
@@ -692,24 +719,24 @@ export function DecorateStep() {
               </div>
             </div>
 
-            <div className="space-y-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setActiveStep('snowglobe')}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-festive-gold px-5 py-3.5 font-display text-sm font-bold text-pine-950 shadow-glow transition hover:bg-amber-300"
-              >
-                <span>{t.common.nextGlobe}</span>
-                <ArrowRight className="h-4 w-4" />
-              </button>
-
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
               <button
                 type="button"
                 disabled={isSaving}
                 onClick={handleSavePng}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-pine-700/80 px-4 py-2.5 text-xs font-semibold text-festive-cream transition hover:bg-pine-600/90 disabled:opacity-50"
+                className="flex items-center justify-center gap-2 rounded-lg bg-pine-700/85 px-3 py-3 text-xs font-semibold text-festive-cream transition hover:bg-pine-600/95 disabled:opacity-50 sm:text-sm"
               >
-                <Download className="h-3.5 w-3.5 text-festive-gold" />
-                {t.decorate.savePng}
+                <Download className="h-4 w-4 text-festive-gold" />
+                <span>{t.decorate.savePng}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveStep('snowglobe')}
+                className="flex items-center justify-center gap-2 rounded-lg bg-festive-gold px-3 py-3 font-display text-xs font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 sm:text-sm"
+              >
+                <span>{t.common.nextGlobe}</span>
+                <ArrowRight className="h-4 w-4" />
               </button>
             </div>
           </div>
