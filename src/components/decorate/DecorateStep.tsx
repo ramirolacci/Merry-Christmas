@@ -79,7 +79,6 @@ export function DecorateStep() {
   const addSticker = useBoothStore((s) => s.addSticker);
   const updateSticker = useBoothStore((s) => s.updateSticker);
   const removeSticker = useBoothStore((s) => s.removeSticker);
-  const clearStickers = useBoothStore((s) => s.clearStickers);
   const setSelectedStickerId = useBoothStore((s) => s.setSelectedStickerId);
   const setActiveStep = useBoothStore((s) => s.setActiveStep);
 
@@ -616,20 +615,38 @@ export function DecorateStep() {
                   </div>
                 </div>
 
-                {/* Brush Size Slider */}
+                {/* Refined tactile Brush Size control with live dot preview & filled track */}
                 <div>
-                  <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-festive-cream/80">
-                    <span>{t.decorate.brushSize}</span>
-                    <span className="font-mono text-xs text-festive-gold">{brushSize}px</span>
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-festive-cream/70">
+                      {t.decorate.brushSize}
+                    </span>
+                    <div className="flex h-6 w-6 items-center justify-center">
+                      <span
+                        className="rounded-full border border-white/25 transition-all"
+                        style={{
+                          width: `${Math.max(6, Math.min(22, brushSize * 0.55))}px`,
+                          height: `${Math.max(6, Math.min(22, brushSize * 0.55))}px`,
+                          backgroundColor: activeBrush === 'eraser' ? '#f472b6' : brushColor,
+                        }}
+                      />
+                    </div>
                   </div>
-                  <input
-                    type="range"
-                    min={6}
-                    max={42}
-                    value={brushSize}
-                    onChange={(e) => setBrushSize(Number(e.target.value))}
-                    className="festive-slider w-full"
-                  />
+                  <div className="flex items-center gap-3">
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-festive-cream/45" />
+                    <input
+                      type="range"
+                      min={6}
+                      max={42}
+                      value={brushSize}
+                      onChange={(e) => setBrushSize(Number(e.target.value))}
+                      style={{
+                        background: `linear-gradient(to right, #ecc44d 0%, #ecc44d ${((brushSize - 6) / (42 - 6)) * 100}%, rgba(247, 243, 227, 0.18) ${((brushSize - 6) / (42 - 6)) * 100}%, rgba(247, 243, 227, 0.18) 100%)`,
+                      }}
+                      className="festive-slider w-full"
+                    />
+                    <span className="h-3.5 w-3.5 shrink-0 rounded-full bg-festive-cream/45" />
+                  </div>
                 </div>
               </div>
             )}
@@ -637,20 +654,9 @@ export function DecorateStep() {
             {/* STICKERS & CUT-OUTS TAB */}
             {tab !== 'draw' && (
               <div className="mt-4 flex h-[388px] flex-col gap-3">
-                <div className="flex h-5 shrink-0 items-center justify-between gap-2">
-                  <p className="truncate text-xs text-festive-cream/70">
-                    {tab === 'cutouts' ? t.decorate.cutoutHint : t.decorate.stickerHint}
-                  </p>
-                  {stickers.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={clearStickers}
-                      className="shrink-0 text-[11px] font-medium text-festive-cream/65 underline decoration-festive-cream/25 underline-offset-4 transition hover:text-red-300"
-                    >
-                      {t.decorate.clearStickers}
-                    </button>
-                  )}
-                </div>
+                <p className="h-5 shrink-0 truncate text-xs text-festive-cream/70">
+                  {tab === 'cutouts' ? t.decorate.cutoutHint : t.decorate.stickerHint}
+                </p>
 
                 <div className="grid grid-cols-4 gap-2">
                   {filteredAssets.map((asset) => (
