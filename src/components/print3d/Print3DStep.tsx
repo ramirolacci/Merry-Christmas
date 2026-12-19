@@ -108,7 +108,7 @@ export function Print3DStep() {
             <Canvas
               shadows
               dpr={[1, 2]}
-              camera={{ position: [0, 2.3, 6.9], fov: 40 }}
+              camera={{ position: [0, 2.5, 9.2], fov: 38 }}
               gl={{ preserveDrawingBuffer: true, antialias: true, alpha: true }}
             >
               <SnowGlobeScene exportGroupRef={exportGroupRef} />

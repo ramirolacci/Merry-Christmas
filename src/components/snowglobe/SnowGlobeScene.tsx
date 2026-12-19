@@ -419,11 +419,12 @@ export function SnowGlobeScene({ exportGroupRef, forceSpinSpeed = 0 }: SnowGlobe
       />
 
       <OrbitControls
+        target={[0, 0.42, 0]}
         enablePan={false}
-        minDistance={4.2}
-        maxDistance={9.8}
+        minDistance={5.4}
+        maxDistance={13.5}
         minPolarAngle={Math.PI * 0.14}
-        maxPolarAngle={Math.PI * 0.56}
+        maxPolarAngle={Math.PI * 0.54}
         autoRotate={globe.autoRotate && forceSpinSpeed === 0}
         autoRotateSpeed={1.15}
       />
