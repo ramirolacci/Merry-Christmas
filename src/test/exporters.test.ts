@@ -1,6 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { exportGlobeToGlb, exportGlobeToStl } from '../utils/export3d';
+import {
+  exportGlobeToGlb,
+  exportGlobeToStl,
+  selectBestVideoMimeType,
+} from '../utils/export3d';
 
 describe('3D Exporters (.GLB & .STL)', () => {
   function createSampleGlobeGroup(): THREE.Group {
@@ -42,5 +46,15 @@ describe('3D Exporters (.GLB & .STL)', () => {
     const group = createSampleGlobeGroup();
     const glbBlob = await exportGlobeToGlb(group);
     expect(glbBlob.size).toBeGreaterThan(100);
+  });
+
+  it('prefers MP4 (H.264) over WebM for Instagram Stories compatibility', () => {
+    const mp4Pick = selectBestVideoMimeType((m) => m.startsWith('video/mp4'));
+    expect(mp4Pick.extension).toBe('mp4');
+    expect(mp4Pick.mimeType).toContain('video/mp4');
+
+    const webmFallback = selectBestVideoMimeType((m) => m === 'video/webm;codecs=vp9');
+    expect(webmFallback.extension).toBe('webm');
+    expect(webmFallback.mimeType).toBe('video/webm;codecs=vp9');
   });
 });
