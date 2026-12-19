@@ -8,27 +8,31 @@ import {
   RefreshCw,
   ArrowRight,
   Check,
+  Move,
+  ZoomIn,
 } from 'lucide-react';
 import type { ImageSegmenter } from '@mediapipe/tasks-vision';
 import { BACKDROPS, getBackdropById } from '../../data/backdrops';
-import { useBoothStore } from '../../store/useBoothStore';
+import { DEFAULT_CROP, useBoothStore, type PhotoCrop } from '../../store/useBoothStore';
 import { useTranslation } from '../../i18n/useTranslation';
 import {
   compositeSegmentedPerson,
   getSelfieSegmenter,
+  renderFramedPhoto,
   type SegmenterStatus,
 } from '../../utils/segmentation';
 import { generateDemoPhotos } from '../../utils/demoPhotos';
 
 const CAM_W = 640;
 const CAM_H = 480;
-
 const FAIRY_LIGHTS = Array.from({ length: 14 }, (_, i) => i);
 
 export function SnapStep() {
   const { lang, t } = useTranslation();
 
   const photos = useBoothStore((s) => s.photos);
+  const rawPhotos = useBoothStore((s) => s.rawPhotos);
+  const photoCrops = useBoothStore((s) => s.photoCrops);
   const backdrops = useBoothStore((s) => s.backdrops);
   const selectedSlot = useBoothStore((s) => s.selectedSlot);
   const aiSegmentationEnabled = useBoothStore((s) => s.aiSegmentationEnabled);
@@ -36,6 +40,8 @@ export function SnapStep() {
 
   const setSelectedSlot = useBoothStore((s) => s.setSelectedSlot);
   const setPhoto = useBoothStore((s) => s.setPhoto);
+  const setRawPhoto = useBoothStore((s) => s.setRawPhoto);
+  const setPhotoCrop = useBoothStore((s) => s.setPhotoCrop);
   const setAllPhotos = useBoothStore((s) => s.setAllPhotos);
   const setSlotBackdrop = useBoothStore((s) => s.setSlotBackdrop);
   const setAllBackdrops = useBoothStore((s) => s.setAllBackdrops);
@@ -52,9 +58,18 @@ export function SnapStep() {
   const segmenterRef = useRef<ImageSegmenter | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
+  const dragRef = useRef<{
+    slot: number;
+    startX: number;
+    startY: number;
+    origCrop: PhotoCrop;
+    moved: boolean;
+  } | null>(null);
+
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [segStatus, setSegStatus] = useState<SegmenterStatus>('idle');
+  const [processingSlots, setProcessingSlots] = useState<Record<number, boolean>>({});
   const [countdown, setCountdown] = useState<number | null>(null);
   const [isCapturingSequence, setIsCapturingSequence] = useState(false);
   const [flashActive, setFlashActive] = useState(false);
@@ -68,7 +83,7 @@ export function SnapStep() {
     maskCanvasRef.current = document.createElement('canvas');
   }, []);
 
-  // Load MediaPipe segmenter lazily with 10s safety timeout so UI never hangs on "loading"
+  // Load MediaPipe VIDEO segmenter lazily when camera is ON and AI backdrop is enabled
   useEffect(() => {
     if (!cameraActive || !aiSegmentationEnabled || currentBackdropId === 'none') return;
     if (segmenterRef.current || segStatus === 'loading' || segStatus === 'error') return;
@@ -80,7 +95,7 @@ export function SnapStep() {
       if (!cancelled && !segmenterRef.current) {
         setSegStatus('error');
       }
-    }, 10000);
+    }, 12000);
 
     getSelfieSegmenter()
       .then((seg) => {
@@ -102,6 +117,37 @@ export function SnapStep() {
       window.clearTimeout(timeoutId);
     };
   }, [cameraActive, aiSegmentationEnabled, currentBackdropId, segStatus]);
+
+  // Re-bake a slot's final 4:3 image from its raw original + crop + backdrop + AI toggle
+  const bakeSlot = useCallback(
+    async (
+      slotIdx: number,
+      override?: {
+        raw?: string | null;
+        crop?: PhotoCrop;
+        backdropId?: string;
+        aiEnabled?: boolean;
+      },
+    ) => {
+      const state = useBoothStore.getState();
+      const raw = override?.raw !== undefined ? override.raw : state.rawPhotos[slotIdx];
+      if (!raw) return;
+
+      const crop = override?.crop ?? state.photoCrops[slotIdx] ?? DEFAULT_CROP;
+      const backdropId = override?.backdropId ?? state.backdrops[slotIdx] ?? 'winter-village';
+      const aiEnabled =
+        override?.aiEnabled !== undefined ? override.aiEnabled : state.aiSegmentationEnabled;
+
+      setProcessingSlots((prev) => ({ ...prev, [slotIdx]: true }));
+      try {
+        const framed = await renderFramedPhoto(raw, crop, backdropId, aiEnabled);
+        setPhoto(slotIdx, framed);
+      } finally {
+        setProcessingSlots((prev) => ({ ...prev, [slotIdx]: false }));
+      }
+    },
+    [setPhoto],
+  );
 
   const stopCamera = useCallback(() => {
     if (streamRef.current) {
@@ -142,6 +188,7 @@ export function SnapStep() {
     }
   }, [t.snap.cameraError]);
 
+  // Live camera + AI backdrop render loop
   useEffect(() => {
     let animId = 0;
     let lastVideoTime = -1;
@@ -206,11 +253,12 @@ export function SnapStep() {
       const canvas = previewCanvasRef.current;
       if (!canvas) return;
       const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+      setRawPhoto(slotIndex, dataUrl);
       setPhoto(slotIndex, dataUrl);
       setFlashActive(true);
       setTimeout(() => setFlashActive(false), 180);
     },
-    [setPhoto],
+    [setPhoto, setRawPhoto],
   );
 
   const runCountdownAndSnap = useCallback(
@@ -237,32 +285,24 @@ export function SnapStep() {
     [cameraActive, isCapturingSequence, setSelectedSlot, snapCurrentCanvas, startCamera],
   );
 
-  const readFileAsCroppedDataUrl = (file: File): Promise<string> =>
+  /**
+   * Preserves the full uncropped aspect ratio of an uploaded photo (downscaled to max 1400px)
+   * so users can drag & zoom freely like Instagram Layout without losing heads or edges!
+   */
+  const readFileAsFullDataUrl = (file: File): Promise<string> =>
     new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => {
         const img = new Image();
         img.onload = () => {
+          const maxSide = 1400;
+          const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
           const canvas = document.createElement('canvas');
-          canvas.width = CAM_W;
-          canvas.height = CAM_H;
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
           const ctx = canvas.getContext('2d');
           if (!ctx) return resolve(reader.result as string);
-
-          const imgRatio = img.width / img.height;
-          const boxRatio = CAM_W / CAM_H;
-          let sx = 0;
-          let sy = 0;
-          let sw = img.width;
-          let sh = img.height;
-          if (imgRatio > boxRatio) {
-            sw = img.height * boxRatio;
-            sx = (img.width - sw) * 0.5;
-          } else {
-            sh = img.width / boxRatio;
-            sy = (img.height - sh) * 0.5;
-          }
-          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, CAM_W, CAM_H);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
           resolve(canvas.toDataURL('image/jpeg', 0.92));
         };
         img.onerror = reject;
@@ -276,14 +316,14 @@ export function SnapStep() {
     const files = Array.from(e.target.files ?? []).slice(0, 4);
     if (files.length === 0) return;
 
-    const next = [...photos];
     let slotIdx = selectedSlot;
     for (const file of files) {
-      const url = await readFileAsCroppedDataUrl(file);
-      next[slotIdx] = url;
+      const rawUrl = await readFileAsFullDataUrl(file);
+      const target = slotIdx;
+      setRawPhoto(target, rawUrl);
+      await bakeSlot(target, { raw: rawUrl, crop: { ...DEFAULT_CROP } });
       slotIdx = (slotIdx + 1) % 4;
     }
-    setAllPhotos(next);
     setSelectedSlot(slotIdx);
     e.target.value = '';
   };
@@ -291,16 +331,99 @@ export function SnapStep() {
   const handleSingleSlotUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || uploadTargetSlot === null) return;
-    const url = await readFileAsCroppedDataUrl(file);
-    setPhoto(uploadTargetSlot, url);
+    const rawUrl = await readFileAsFullDataUrl(file);
+    const target = uploadTargetSlot;
+    setRawPhoto(target, rawUrl);
+    await bakeSlot(target, { raw: rawUrl, crop: { ...DEFAULT_CROP } });
     setUploadTargetSlot(null);
     e.target.value = '';
+  };
+
+  // Selecting a backdrop automatically enables/disables AI backdrop and applies it to the active slot's photo!
+  const handleSelectBackdrop = async (backdropId: string) => {
+    setSlotBackdrop(selectedSlot, backdropId);
+    const shouldEnableAi = backdropId !== 'none';
+    setAiSegmentationEnabled(shouldEnableAi);
+    if (rawPhotos[selectedSlot]) {
+      await bakeSlot(selectedSlot, { backdropId, aiEnabled: shouldEnableAi });
+    }
+  };
+
+  const handleUseBackdropForAll = async () => {
+    setAllBackdrops(currentBackdropId);
+    const shouldEnableAi = currentBackdropId !== 'none';
+    setAiSegmentationEnabled(shouldEnableAi);
+    const slotsWithPhotos = [0, 1, 2, 3].filter((i) => Boolean(rawPhotos[i]));
+    await Promise.all(
+      slotsWithPhotos.map((i) =>
+        bakeSlot(i, { backdropId: currentBackdropId, aiEnabled: shouldEnableAi }),
+      ),
+    );
+  };
+
+  const handleToggleAi = async () => {
+    const nextEnabled = !aiSegmentationEnabled;
+    setAiSegmentationEnabled(nextEnabled);
+    // If user turned AI ON while on 'none', switch to winter-village so they see it work immediately
+    const targetBackdrop =
+      nextEnabled && currentBackdropId === 'none' ? 'winter-village' : currentBackdropId;
+    if (targetBackdrop !== currentBackdropId) {
+      setSlotBackdrop(selectedSlot, targetBackdrop);
+    }
+    if (rawPhotos[selectedSlot]) {
+      await bakeSlot(selectedSlot, { backdropId: targetBackdrop, aiEnabled: nextEnabled });
+    }
   };
 
   const handleLoadDemo = () => {
     const demo = generateDemoPhotos(backdrops);
     setAllPhotos(demo);
   };
+
+  // Instagram Layout-style drag-to-reposition inside each photo slot
+  const handleSlotPointerDown = (idx: number, e: React.PointerEvent<HTMLDivElement>) => {
+    setSelectedSlot(idx);
+    if (!rawPhotos[idx]) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragRef.current = {
+      slot: idx,
+      startX: e.clientX,
+      startY: e.clientY,
+      origCrop: photoCrops[idx] ?? DEFAULT_CROP,
+      moved: false,
+    };
+  };
+
+  const handleSlotPointerMove = (idx: number, e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.slot !== idx) return;
+
+    const dx = e.clientX - drag.startX;
+    const dy = e.clientY - drag.startY;
+    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) drag.moved = true;
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    const sensitivity = 1.15 / Math.max(1, drag.origCrop.zoom * 0.7);
+    const nextX = drag.origCrop.x - (dx / (rect.width || 1)) * sensitivity;
+    const nextY = drag.origCrop.y - (dy / (rect.height || 1)) * sensitivity;
+
+    setPhotoCrop(idx, { x: nextX, y: nextY });
+  };
+
+  const handleSlotPointerUp = async (idx: number, e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.slot !== idx) return;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    dragRef.current = null;
+    if (drag.moved) {
+      await bakeSlot(idx);
+    }
+  };
+
+  const selectedCrop = photoCrops[selectedSlot] ?? DEFAULT_CROP;
+  const selectedHasRaw = Boolean(rawPhotos[selectedSlot]);
 
   return (
     <section className="grid flex-1 grid-cols-1 items-start gap-7 lg:grid-cols-12">
@@ -321,10 +444,10 @@ export function SnapStep() {
         className="hidden"
       />
 
-      {/* LEFT COLUMN: Velvet Burgundy Photobooth Cabinet (30% secondary, 60% pine bg, 10% gold CTA) */}
+      {/* LEFT COLUMN: Velvet Burgundy Photobooth Cabinet */}
       <div className="lg:col-span-9">
         <div className="overflow-hidden rounded-2xl border border-festive-gold/25 bg-gradient-to-b from-festive-red via-festive-redDark to-[#510d11] p-4 shadow-festive sm:p-5">
-          {/* Warm architectural fairy lights along the booth header */}
+          {/* Warm architectural fairy lights */}
           <div
             aria-hidden="true"
             className="pointer-events-none mb-3.5 flex items-center justify-between px-3"
@@ -363,7 +486,7 @@ export function SnapStep() {
               </div>
             )}
 
-            {/* Clean quiet camera-off overlay (single primary CTA + subtle links, zero duplicate pill clutter) */}
+            {/* Clean camera-off overlay (ZERO duplicate buttons below!) */}
             {!cameraActive && (
               <div className="absolute inset-0 flex flex-col items-center justify-center bg-pine-950/60 p-6 text-center backdrop-blur-[3px]">
                 <Camera className="mb-3 h-9 w-9 text-festive-gold/90" strokeWidth={1.6} />
@@ -380,11 +503,11 @@ export function SnapStep() {
                   {t.snap.turnOnCamera}
                 </button>
 
-                <div className="mt-4 flex items-center gap-4 text-xs text-festive-cream/75">
+                <div className="mt-4 flex items-center gap-4 text-xs text-festive-cream/80">
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="underline decoration-festive-cream/35 underline-offset-4 transition hover:text-festive-cream"
+                    className="underline decoration-festive-cream/40 underline-offset-4 transition hover:text-festive-cream"
                   >
                     {t.snap.uploadPhotos}
                   </button>
@@ -402,13 +525,13 @@ export function SnapStep() {
 
             {/* Minimal top HUD when camera is active */}
             {cameraActive && (
-              <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between bg-gradient-to-b from-black/55 to-transparent px-4 py-3 text-xs text-festive-cream">
+              <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between bg-gradient-to-b from-black/60 to-transparent px-4 py-3 text-xs text-festive-cream">
                 <span className="flex items-center gap-2 font-medium">
                   <span className="h-2 w-2 rounded-full bg-emerald-400" />
                   {t.snap.photoSlot} {selectedSlot + 1} / 4
                 </span>
                 {aiSegmentationEnabled && currentBackdropId !== 'none' && (
-                  <span className="text-festive-cream/85">
+                  <span className="text-festive-cream/90">
                     {segStatus === 'loading'
                       ? t.snap.aiLoading
                       : segStatus === 'ready'
@@ -420,10 +543,10 @@ export function SnapStep() {
             )}
           </div>
 
-          {/* Architectural Camera Controls Bar (clean rectangular buttons + real toggle switches) */}
+          {/* Camera Controls & Contextual Switches (only shows relevant controls — zero clutter!) */}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
             <div className="flex flex-wrap items-center gap-2">
-              {cameraActive && (
+              {cameraActive ? (
                 <>
                   <button
                     type="button"
@@ -446,78 +569,90 @@ export function SnapStep() {
 
                   <button
                     type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-festive-cream/80 transition hover:text-white"
+                  >
+                    <Upload className="h-3.5 w-3.5" />
+                    {t.snap.uploadPhotos}
+                  </button>
+
+                  <button
+                    type="button"
                     onClick={stopCamera}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-festive-cream/75 transition hover:text-white"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-festive-cream/65 transition hover:text-white"
                   >
                     <CameraOff className="h-3.5 w-3.5" />
                     {t.snap.turnOffCamera}
                   </button>
                 </>
-              )}
-
-              {!cameraActive && (
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-2 rounded-lg border border-festive-cream/25 bg-black/20 px-4 py-2 text-xs font-semibold text-festive-cream transition hover:bg-black/35 sm:text-sm"
-                >
-                  <Upload className="h-4 w-4" />
-                  {t.snap.uploadPhotos}
-                </button>
+              ) : (
+                <span className="text-xs font-medium text-festive-cream/75">
+                  {t.snap.backdropFor} {selectedSlot + 1}
+                </span>
               )}
             </div>
 
-            {/* Real tactile switches instead of capsule chips */}
+            {/* Clean single-button switches (Espejo only appears when camera is ON!) */}
             <div className="flex items-center gap-5 text-xs font-medium text-festive-cream/90">
-              <label className="flex cursor-pointer items-center gap-2">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={aiSegmentationEnabled}
+                onClick={handleToggleAi}
+                className="flex items-center gap-2.5 focus:outline-none"
+              >
                 <span>{t.snap.aiBgToggle}</span>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={aiSegmentationEnabled}
-                  onClick={() => setAiSegmentationEnabled(!aiSegmentationEnabled)}
+                <span
                   className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-                    aiSegmentationEnabled ? 'bg-festive-gold' : 'bg-black/40'
+                    aiSegmentationEnabled ? 'bg-festive-gold' : 'bg-black/45 ring-1 ring-white/15'
                   }`}
                 >
                   <span
-                    className={`inline-block h-3.5 w-3.5 transform rounded-full bg-pine-950 transition-transform ${
-                      aiSegmentationEnabled ? 'translate-x-4' : 'translate-x-1'
+                    className={`inline-block h-3.5 w-3.5 transform rounded-full transition-transform ${
+                      aiSegmentationEnabled
+                        ? 'translate-x-4 bg-pine-950'
+                        : 'translate-x-1 bg-festive-cream/70'
                     }`}
                   />
-                </button>
-              </label>
+                </span>
+              </button>
 
-              <label className="flex cursor-pointer items-center gap-2">
-                <span>{t.snap.mirrorToggle}</span>
+              {cameraActive && (
                 <button
                   type="button"
                   role="switch"
                   aria-checked={mirrorCamera}
                   onClick={() => setMirrorCamera(!mirrorCamera)}
-                  className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-                    mirrorCamera ? 'bg-festive-gold' : 'bg-black/40'
-                  }`}
+                  className="flex items-center gap-2.5 focus:outline-none"
                 >
+                  <span>{t.snap.mirrorToggle}</span>
                   <span
-                    className={`inline-block h-3.5 w-3.5 transform rounded-full bg-pine-950 transition-transform ${
-                      mirrorCamera ? 'translate-x-4' : 'translate-x-1'
+                    className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
+                      mirrorCamera ? 'bg-festive-gold' : 'bg-black/45 ring-1 ring-white/15'
                     }`}
-                  />
+                  >
+                    <span
+                      className={`inline-block h-3.5 w-3.5 transform rounded-full transition-transform ${
+                        mirrorCamera
+                          ? 'translate-x-4 bg-pine-950'
+                          : 'translate-x-1 bg-festive-cream/70'
+                      }`}
+                    />
+                  </span>
                 </button>
-              </label>
+              )}
             </div>
           </div>
 
-          {/* Backdrop Selector Row (clean gallery strip) */}
+          {/* Backdrop Selector Row */}
           <div className="mt-4">
             <div className="mb-2.5 flex items-center justify-between gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-festive-cream/80">
-                {t.snap.backdropFor} {selectedSlot + 1}
+                {cameraActive ? `${t.snap.backdropFor} ${selectedSlot + 1}` : ''}
               </span>
               <button
                 type="button"
-                onClick={() => setAllBackdrops(currentBackdropId)}
+                onClick={handleUseBackdropForAll}
                 className="text-xs font-medium text-festive-gold underline decoration-festive-gold/40 underline-offset-4 transition hover:text-amber-200"
               >
                 {t.snap.useForAll}
@@ -531,7 +666,7 @@ export function SnapStep() {
                   <button
                     key={bd.id}
                     type="button"
-                    onClick={() => setSlotBackdrop(selectedSlot, bd.id)}
+                    onClick={() => handleSelectBackdrop(bd.id)}
                     className="group flex flex-col items-start gap-1.5 text-left focus:outline-none"
                   >
                     <div
@@ -557,31 +692,39 @@ export function SnapStep() {
         </div>
       </div>
 
-      {/* RIGHT COLUMN: Proportional Vertical Photo Strip (keeps exact 4:3 aspect without stretching!) */}
+      {/* RIGHT COLUMN: Proportional Vertical Photo Strip with Instagram Layout-style Drag & Zoom */}
       <aside className="lg:col-span-3">
         <div className="studio-surface mx-auto max-w-[300px] rounded-2xl p-4 lg:max-w-none">
           <div className="border-b border-festive-cream/10 pb-3">
             <h2 className="font-festive text-2xl text-festive-cream">{t.snap.title}</h2>
             <p className="mt-1 text-xs leading-relaxed text-festive-cream/65">
-              {t.snap.subtitle}
+              {selectedHasRaw ? t.snap.dragToFrame : t.snap.subtitle}
             </p>
           </div>
 
-          {/* 4 Photo Slots preserving true 4:3 portrait proportion */}
+          {/* 4 Photo Slots preserving true 4:3 portrait proportion + interactive drag-to-frame */}
           <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-1">
             {[0, 1, 2, 3].map((idx) => {
               const photo = photos[idx];
+              const raw = rawPhotos[idx];
+              const crop = photoCrops[idx] ?? DEFAULT_CROP;
               const isSelected = selectedSlot === idx;
+              const isBusy = Boolean(processingSlots[idx]);
+
+              // While dragging a raw photo without AI overlay, preview raw directly for buttery 60fps panning!
+              const useLiveRawPreview =
+                Boolean(raw) && (!aiSegmentationEnabled || backdrops[idx] === 'none');
+
               return (
                 <div
                   key={idx}
-                  onClick={() => setSelectedSlot(idx)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') setSelectedSlot(idx);
-                  }}
-                  className={`group relative aspect-[4/3] w-full cursor-pointer overflow-hidden rounded-lg border transition-all ${
+                  onPointerDown={(e) => handleSlotPointerDown(idx, e)}
+                  onPointerMove={(e) => handleSlotPointerMove(idx, e)}
+                  onPointerUp={(e) => handleSlotPointerUp(idx, e)}
+                  onPointerCancel={(e) => handleSlotPointerUp(idx, e)}
+                  className={`group relative aspect-[4/3] w-full select-none overflow-hidden rounded-lg border transition-all ${
+                    raw ? 'cursor-grab touch-none active:cursor-grabbing' : 'cursor-pointer'
+                  } ${
                     isSelected
                       ? 'border-festive-gold ring-1 ring-festive-gold/50'
                       : 'border-festive-cream/15 hover:border-festive-cream/35'
@@ -589,12 +732,44 @@ export function SnapStep() {
                 >
                   {photo ? (
                     <>
-                      <img
-                        src={photo}
-                        alt={`${t.snap.photoSlot} ${idx + 1}`}
-                        className="h-full w-full object-cover"
-                      />
-                      <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/80 via-black/35 to-transparent px-2 pb-1.5 pt-5 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100">
+                      {useLiveRawPreview && raw ? (
+                        <img
+                          src={raw}
+                          alt={`${t.snap.photoSlot} ${idx + 1}`}
+                          draggable={false}
+                          className="h-full w-full object-cover"
+                          style={{
+                            objectPosition: `${crop.x * 100}% ${crop.y * 100}%`,
+                            transform: `scale(${crop.zoom})`,
+                            transformOrigin: `${crop.x * 100}% ${crop.y * 100}%`,
+                          }}
+                        />
+                      ) : (
+                        <img
+                          src={photo}
+                          alt={`${t.snap.photoSlot} ${idx + 1}`}
+                          draggable={false}
+                          className="h-full w-full object-cover"
+                        />
+                      )}
+
+                      {isBusy && (
+                        <div className="absolute inset-0 flex items-center justify-center bg-pine-950/65 text-[11px] font-medium text-festive-gold backdrop-blur-[1px]">
+                          {t.snap.aiApplyingPhoto}
+                        </div>
+                      )}
+
+                      {/* Subtle drag hint badge on hover */}
+                      {!isBusy && (
+                        <div className="pointer-events-none absolute right-1.5 top-1.5 rounded bg-black/50 p-1 text-white/85 opacity-0 transition group-hover:opacity-100">
+                          <Move className="h-3 w-3" />
+                        </div>
+                      )}
+
+                      <div
+                        onPointerDown={(e) => e.stopPropagation()}
+                        className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/80 via-black/35 to-transparent px-2 pb-1.5 pt-5 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100"
+                      >
                         <span className="font-mono text-[11px] font-semibold text-white">
                           0{idx + 1}
                         </span>
@@ -607,7 +782,7 @@ export function SnapStep() {
                                 e.stopPropagation();
                                 runCountdownAndSnap([idx]);
                               }}
-                              className="rounded bg-black/50 p-1 text-white hover:bg-festive-gold hover:text-pine-950"
+                              className="rounded bg-black/55 p-1 text-white hover:bg-festive-gold hover:text-pine-950"
                             >
                               <RefreshCw className="h-3 w-3" />
                             </button>
@@ -620,7 +795,7 @@ export function SnapStep() {
                               setUploadTargetSlot(idx);
                               slotFileInputRef.current?.click();
                             }}
-                            className="rounded bg-black/50 p-1 text-white hover:bg-white hover:text-pine-950"
+                            className="rounded bg-black/55 p-1 text-white hover:bg-white hover:text-pine-950"
                           >
                             <Upload className="h-3 w-3" />
                           </button>
@@ -629,9 +804,10 @@ export function SnapStep() {
                             title="Delete"
                             onClick={(e) => {
                               e.stopPropagation();
+                              setRawPhoto(idx, null);
                               setPhoto(idx, null);
                             }}
-                            className="rounded bg-black/50 p-1 text-white hover:bg-red-600"
+                            className="rounded bg-black/55 p-1 text-white hover:bg-red-600"
                           >
                             <Trash2 className="h-3 w-3" />
                           </button>
@@ -655,7 +831,36 @@ export function SnapStep() {
             })}
           </div>
 
-          {/* Clean status & primary CTA (no generic alert boxes) */}
+          {/* Instagram Layout-style Zoom Slider for the currently selected photo */}
+          {selectedHasRaw && (
+            <div className="mt-3.5 border-t border-festive-cream/10 pt-3">
+              <div className="mb-1.5 flex items-center justify-between text-[11px] text-festive-cream/75">
+                <span className="inline-flex items-center gap-1">
+                  <ZoomIn className="h-3 w-3 text-festive-gold" />
+                  {t.snap.photoSlot} {selectedSlot + 1} · {t.snap.zoomLabel}
+                </span>
+                <span className="font-mono text-festive-gold">
+                  {selectedCrop.zoom.toFixed(1)}x
+                </span>
+              </div>
+              <input
+                type="range"
+                min={1}
+                max={2.4}
+                step={0.05}
+                value={selectedCrop.zoom}
+                onChange={(e) => {
+                  const nextZoom = Number(e.target.value);
+                  setPhotoCrop(selectedSlot, { zoom: nextZoom });
+                }}
+                onPointerUp={() => bakeSlot(selectedSlot)}
+                onKeyUp={() => bakeSlot(selectedSlot)}
+                className="festive-slider w-full"
+              />
+            </div>
+          )}
+
+          {/* Clean status & primary CTA */}
           <div className="mt-4 space-y-2.5 border-t border-festive-cream/10 pt-3.5">
             <p className="flex items-center justify-between text-xs text-festive-cream/65">
               <span>

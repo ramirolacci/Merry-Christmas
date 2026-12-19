@@ -45,12 +45,22 @@ export interface GlobeConfig {
   figurines: GlobeFigurines;
 }
 
+export interface PhotoCrop {
+  x: number; // 0..1 focal point horizontal (0.5 = center)
+  y: number; // 0..1 focal point vertical (0.35 = upper-center ideal for portraits)
+  zoom: number; // 1..2.4
+}
+
+export const DEFAULT_CROP: PhotoCrop = { x: 0.5, y: 0.35, zoom: 1 };
+
 export interface BoothState {
   language: Language;
   activeStep: AppStep;
 
   // Snap step (4 photo slots)
-  photos: (string | null)[];
+  photos: (string | null)[]; // final framed (+ optional AI backdrop) 4:3 images used in Decorate & 3D
+  rawPhotos: (string | null)[]; // full uncropped originals for drag-to-frame & backdrop re-application
+  photoCrops: PhotoCrop[];
   backdrops: string[]; // 4 backdrop IDs
   selectedSlot: number; // 0..3
   aiSegmentationEnabled: boolean;
@@ -77,6 +87,8 @@ export interface BoothState {
   setActiveStep: (step: AppStep) => void;
   setSelectedSlot: (index: number) => void;
   setPhoto: (index: number, dataUrl: string | null) => void;
+  setRawPhoto: (index: number, dataUrl: string | null) => void;
+  setPhotoCrop: (index: number, patch: Partial<PhotoCrop>) => void;
   setAllPhotos: (photos: (string | null)[]) => void;
   setSlotBackdrop: (index: number, backdropId: string) => void;
   setAllBackdrops: (backdropId: string) => void;
@@ -117,9 +129,16 @@ export const useBoothStore = create<BoothState>((set) => ({
   activeStep: 'snap',
 
   photos: [null, null, null, null],
+  rawPhotos: [null, null, null, null],
+  photoCrops: [
+    { ...DEFAULT_CROP },
+    { ...DEFAULT_CROP },
+    { ...DEFAULT_CROP },
+    { ...DEFAULT_CROP },
+  ],
   backdrops: ['winter-village', 'cozy-red', 'northern-lights', 'pine-bokeh'],
   selectedSlot: 0,
-  aiSegmentationEnabled: true,
+  aiSegmentationEnabled: false,
   mirrorCamera: true,
 
   frameId: 'candy',
@@ -160,7 +179,38 @@ export const useBoothStore = create<BoothState>((set) => ({
       return { photos: next };
     }),
 
-  setAllPhotos: (photos) => set({ photos: photos.slice(0, 4) }),
+  setRawPhoto: (index, dataUrl) =>
+    set((state) => {
+      const next = [...state.rawPhotos];
+      next[index] = dataUrl;
+      const crops = [...state.photoCrops];
+      if (!dataUrl) crops[index] = { ...DEFAULT_CROP };
+      return { rawPhotos: next, photoCrops: crops };
+    }),
+
+  setPhotoCrop: (index, patch) =>
+    set((state) => {
+      const crops = [...state.photoCrops];
+      const cur = crops[index] ?? DEFAULT_CROP;
+      crops[index] = {
+        x: Math.max(0, Math.min(1, patch.x ?? cur.x)),
+        y: Math.max(0, Math.min(1, patch.y ?? cur.y)),
+        zoom: Math.max(1, Math.min(2.4, patch.zoom ?? cur.zoom)),
+      };
+      return { photoCrops: crops };
+    }),
+
+  setAllPhotos: (photos) =>
+    set({
+      photos: photos.slice(0, 4),
+      rawPhotos: photos.slice(0, 4),
+      photoCrops: [
+        { ...DEFAULT_CROP },
+        { ...DEFAULT_CROP },
+        { ...DEFAULT_CROP },
+        { ...DEFAULT_CROP },
+      ],
+    }),
 
   setSlotBackdrop: (index, backdropId) =>
     set((state) => {

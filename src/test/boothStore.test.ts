@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useBoothStore } from '../store/useBoothStore';
+import { computeCropRect } from '../utils/segmentation';
 
 describe('useBoothStore', () => {
   beforeEach(() => {
@@ -99,5 +100,17 @@ describe('useBoothStore', () => {
     expect(useBoothStore.getState().brushSize).toBe(48);
     store.setBrushSize(1);
     expect(useBoothStore.getState().brushSize).toBe(4);
+  });
+
+  it('computes Instagram-style portrait crop rectangles cleanly with pan and zoom', () => {
+    // Tall 9:16 portrait photo (900x1600) cropped into 4:3 slot (640x480)
+    const topCrop = computeCropRect(900, 1600, 640, 480, { x: 0.5, y: 0, zoom: 1 });
+    expect(topCrop.sy).toBe(0);
+    expect(topCrop.sw).toBe(900);
+    expect(topCrop.sh).toBeCloseTo(675, 1);
+
+    const zoomed = computeCropRect(900, 1600, 640, 480, { x: 0.5, y: 0.5, zoom: 2 });
+    expect(zoomed.sw).toBeCloseTo(450, 1);
+    expect(zoomed.sh).toBeCloseTo(337.5, 1);
   });
 });
