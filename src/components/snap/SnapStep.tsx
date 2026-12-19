@@ -3,13 +3,14 @@ import {
   Camera,
   CameraOff,
   Upload,
-  Sparkles,
+  Aperture,
   Trash2,
   RefreshCw,
   ArrowRight,
   Check,
   Move,
-  ZoomIn,
+  Minus,
+  Plus,
 } from 'lucide-react';
 import type { ImageSegmenter } from '@mediapipe/tasks-vision';
 import { BACKDROPS, getBackdropById } from '../../data/backdrops';
@@ -422,7 +423,13 @@ export function SnapStep() {
     }
   };
 
-  const selectedCrop = photoCrops[selectedSlot] ?? DEFAULT_CROP;
+  const handleStepZoom = async (idx: number, delta: number) => {
+    const cur = photoCrops[idx] ?? DEFAULT_CROP;
+    const nextZoom = Number(Math.max(1, Math.min(2.4, cur.zoom + delta)).toFixed(2));
+    setPhotoCrop(idx, { zoom: nextZoom });
+    await bakeSlot(idx, { crop: { ...cur, zoom: nextZoom } });
+  };
+
   const selectedHasRaw = Boolean(rawPhotos[selectedSlot]);
 
   return (
@@ -548,24 +555,30 @@ export function SnapStep() {
             <div className="flex flex-wrap items-center gap-2">
               {cameraActive ? (
                 <>
-                  <button
-                    type="button"
-                    disabled={isCapturingSequence}
-                    onClick={() => runCountdownAndSnap([0, 1, 2, 3])}
-                    className="inline-flex items-center gap-2 rounded-lg bg-festive-gold px-4 py-2.5 font-display text-sm font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 disabled:opacity-55"
-                  >
-                    <Sparkles className="h-4 w-4" />
-                    {isCapturingSequence ? t.snap.takingPhotos : t.snap.take4Photos}
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={isCapturingSequence}
-                    onClick={() => runCountdownAndSnap([selectedSlot])}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-festive-cream/25 bg-black/20 px-3.5 py-2.5 text-xs font-semibold text-festive-cream transition hover:bg-black/35 disabled:opacity-50 sm:text-sm"
-                  >
-                    {t.snap.takeSinglePhoto} ({selectedSlot + 1})
-                  </button>
+                  {/* Authentic camera shutter segmented control (no generic AI sparkle pills) */}
+                  <div className="inline-flex overflow-hidden rounded-lg border border-festive-gold/40 bg-black/25">
+                    <button
+                      type="button"
+                      disabled={isCapturingSequence}
+                      onClick={() => runCountdownAndSnap([0, 1, 2, 3])}
+                      className="inline-flex items-center gap-2 bg-festive-gold px-4 py-2 text-xs font-bold tracking-wide text-pine-950 transition hover:bg-amber-300 disabled:opacity-55 sm:text-sm"
+                    >
+                      <Aperture className="h-4 w-4" strokeWidth={2.2} />
+                      {isCapturingSequence
+                        ? t.snap.takingPhotos
+                        : lang === 'es'
+                          ? 'Disparar 4 fotos'
+                          : 'Shoot 4 photos'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isCapturingSequence}
+                      onClick={() => runCountdownAndSnap([selectedSlot])}
+                      className="inline-flex items-center gap-1.5 border-l border-pine-950/20 px-3.5 py-2 text-xs font-semibold text-festive-cream transition hover:bg-white/10 disabled:opacity-50 sm:text-sm"
+                    >
+                      {lang === 'es' ? `Solo foto ${selectedSlot + 1}` : `Photo ${selectedSlot + 1} only`}
+                    </button>
+                  </div>
 
                   <button
                     type="button"
@@ -759,7 +772,42 @@ export function SnapStep() {
                         </div>
                       )}
 
-                      {/* Subtle drag hint badge on hover */}
+                      {/* In-photo Zoom controls (− 1.0x +) & drag indicator */}
+                      {!isBusy && raw && (
+                        <div
+                          onPointerDown={(e) => e.stopPropagation()}
+                          className="absolute left-1.5 top-1.5 flex items-center gap-0.5 rounded bg-black/60 px-1 py-0.5 text-[10px] font-mono text-white backdrop-blur-sm opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100"
+                        >
+                          <button
+                            type="button"
+                            disabled={crop.zoom <= 1}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleStepZoom(idx, -0.2);
+                            }}
+                            aria-label="Zoom out photo"
+                            className="rounded p-0.5 hover:bg-white/20 disabled:opacity-35"
+                          >
+                            <Minus className="h-2.5 w-2.5" />
+                          </button>
+                          <span className="min-w-[2.1rem] text-center">
+                            {crop.zoom.toFixed(1)}x
+                          </span>
+                          <button
+                            type="button"
+                            disabled={crop.zoom >= 2.4}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleStepZoom(idx, 0.2);
+                            }}
+                            aria-label="Zoom in photo"
+                            className="rounded p-0.5 hover:bg-white/20 disabled:opacity-35"
+                          >
+                            <Plus className="h-2.5 w-2.5" />
+                          </button>
+                        </div>
+                      )}
+
                       {!isBusy && (
                         <div className="pointer-events-none absolute right-1.5 top-1.5 rounded bg-black/50 p-1 text-white/85 opacity-0 transition group-hover:opacity-100">
                           <Move className="h-3 w-3" />
@@ -831,56 +879,16 @@ export function SnapStep() {
             })}
           </div>
 
-          {/* Instagram Layout-style Zoom Slider for the currently selected photo */}
-          {selectedHasRaw && (
-            <div className="mt-3.5 border-t border-festive-cream/10 pt-3">
-              <div className="mb-1.5 flex items-center justify-between text-[11px] text-festive-cream/75">
-                <span className="inline-flex items-center gap-1">
-                  <ZoomIn className="h-3 w-3 text-festive-gold" />
-                  {t.snap.photoSlot} {selectedSlot + 1} · {t.snap.zoomLabel}
-                </span>
-                <span className="font-mono text-festive-gold">
-                  {selectedCrop.zoom.toFixed(1)}x
-                </span>
-              </div>
-              <input
-                type="range"
-                min={1}
-                max={2.4}
-                step={0.05}
-                value={selectedCrop.zoom}
-                onChange={(e) => {
-                  const nextZoom = Number(e.target.value);
-                  setPhotoCrop(selectedSlot, { zoom: nextZoom });
-                }}
-                onPointerUp={() => bakeSlot(selectedSlot)}
-                onKeyUp={() => bakeSlot(selectedSlot)}
-                className="festive-slider w-full"
-              />
-            </div>
-          )}
-
-          {/* Clean status & primary CTA */}
+          {/* Clean status & primary CTA (no duplicate demo button or bottom zoom block) */}
           <div className="mt-4 space-y-2.5 border-t border-festive-cream/10 pt-3.5">
-            <p className="flex items-center justify-between text-xs text-festive-cream/65">
-              <span>
-                {filledCount === 4 ? (
-                  <span className="inline-flex items-center gap-1 text-emerald-300">
-                    <Check className="h-3.5 w-3.5" />
-                    {t.snap.readyBanner}
-                  </span>
-                ) : (
-                  `${filledCount} / 4`
-                )}
-              </span>
-              {filledCount === 0 && (
-                <button
-                  type="button"
-                  onClick={handleLoadDemo}
-                  className="text-festive-gold underline decoration-festive-gold/40 underline-offset-4 hover:text-amber-200"
-                >
-                  {t.snap.loadDemo}
-                </button>
+            <p className="text-xs text-festive-cream/65">
+              {filledCount === 4 ? (
+                <span className="inline-flex items-center gap-1 text-emerald-300">
+                  <Check className="h-3.5 w-3.5" />
+                  {t.snap.readyBanner}
+                </span>
+              ) : (
+                `${filledCount} / 4`
               )}
             </p>
 

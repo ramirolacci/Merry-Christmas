@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Header } from './components/layout/Header';
+import { Footer } from './components/layout/Footer';
 import { SnowfallBg } from './components/layout/SnowfallBg';
 import { useBoothStore } from './store/useBoothStore';
 import { useTranslation } from './i18n/useTranslation';
@@ -43,6 +44,8 @@ export default function App() {
           {activeStep === 'print3d' && <Print3DStep />}
         </Suspense>
       </main>
+
+      <Footer />
     </div>
   );
 }
