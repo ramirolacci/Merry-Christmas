@@ -1,0 +1,266 @@
+import { create } from 'zustand';
+import type { Language } from '../i18n/translations';
+
+export type AppStep = 'snap' | 'decorate' | 'snowglobe' | 'print3d';
+
+export type BrushType = 'glossy' | 'candy' | 'polka' | 'glitter' | 'lights' | 'eraser';
+
+export interface StrokePoint {
+  x: number; // normalized 0..1 relative to strip canvas width
+  y: number; // normalized 0..1 relative to strip canvas height
+}
+
+export interface DrawStroke {
+  id: string;
+  brush: BrushType;
+  color: string;
+  size: number; // px in base 600px strip width
+  points: StrokePoint[];
+}
+
+export interface PlacedSticker {
+  id: string;
+  assetId: string;
+  x: number; // normalized 0..1
+  y: number; // normalized 0..1
+  scale: number; // 0.3 .. 2.5
+  rotation: number; // degrees -180..180
+}
+
+export interface GlobeFigurines {
+  trees: boolean;
+  reindeer: boolean;
+  house: boolean;
+  penguin: boolean;
+  snowman: boolean;
+  candle: boolean;
+}
+
+export interface GlobeConfig {
+  baseColorId: string;
+  snowIntensity: number; // 0.3 .. 2.0
+  autoRotate: boolean;
+  shakeCount: number;
+  showWatermark: boolean;
+  figurines: GlobeFigurines;
+}
+
+export interface BoothState {
+  language: Language;
+  activeStep: AppStep;
+
+  // Snap step (4 photo slots)
+  photos: (string | null)[];
+  backdrops: string[]; // 4 backdrop IDs
+  selectedSlot: number; // 0..3
+  aiSegmentationEnabled: boolean;
+  mirrorCamera: boolean;
+
+  // Decorate step
+  frameId: string;
+  caption: string;
+  strokes: DrawStroke[];
+  redoStrokes: DrawStroke[];
+  stickers: PlacedSticker[];
+  selectedStickerId: string | null;
+
+  // Active brush tool settings
+  activeBrush: BrushType;
+  brushColor: string;
+  brushSize: number;
+
+  // Snow globe 3D config
+  globe: GlobeConfig;
+
+  // Actions
+  setLanguage: (lang: Language) => void;
+  setActiveStep: (step: AppStep) => void;
+  setSelectedSlot: (index: number) => void;
+  setPhoto: (index: number, dataUrl: string | null) => void;
+  setAllPhotos: (photos: (string | null)[]) => void;
+  setSlotBackdrop: (index: number, backdropId: string) => void;
+  setAllBackdrops: (backdropId: string) => void;
+  setAiSegmentationEnabled: (enabled: boolean) => void;
+  setMirrorCamera: (mirror: boolean) => void;
+
+  setFrameId: (frameId: string) => void;
+  setCaption: (caption: string) => void;
+  setActiveBrush: (brush: BrushType) => void;
+  setBrushColor: (color: string) => void;
+  setBrushSize: (size: number) => void;
+
+  addStroke: (stroke: DrawStroke) => void;
+  undoStroke: () => void;
+  redoStroke: () => void;
+  clearStrokes: () => void;
+
+  addSticker: (assetId: string, x?: number, y?: number) => void;
+  updateSticker: (id: string, patch: Partial<Omit<PlacedSticker, 'id'>>) => void;
+  removeSticker: (id: string) => void;
+  clearStickers: () => void;
+  setSelectedStickerId: (id: string | null) => void;
+
+  updateGlobe: (patch: Partial<GlobeConfig>) => void;
+  toggleFigurine: (key: keyof GlobeFigurines) => void;
+  triggerShake: () => void;
+}
+
+const detectDefaultLanguage = (): Language => {
+  if (typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('en')) {
+    return 'en';
+  }
+  return 'es';
+};
+
+export const useBoothStore = create<BoothState>((set) => ({
+  language: detectDefaultLanguage(),
+  activeStep: 'snap',
+
+  photos: [null, null, null, null],
+  backdrops: ['winter-village', 'cozy-red', 'northern-lights', 'pine-bokeh'],
+  selectedSlot: 0,
+  aiSegmentationEnabled: true,
+  mirrorCamera: true,
+
+  frameId: 'candy',
+  caption: 'Happy Holidays 2026',
+  strokes: [],
+  redoStrokes: [],
+  stickers: [],
+  selectedStickerId: null,
+
+  activeBrush: 'glossy',
+  brushColor: '#ef4444',
+  brushSize: 16,
+
+  globe: {
+    baseColorId: 'navy',
+    snowIntensity: 1.0,
+    autoRotate: true,
+    shakeCount: 0,
+    showWatermark: true,
+    figurines: {
+      trees: true,
+      reindeer: true,
+      house: true,
+      penguin: true,
+      snowman: true,
+      candle: true,
+    },
+  },
+
+  setLanguage: (language) => set({ language }),
+  setActiveStep: (activeStep) => set({ activeStep }),
+  setSelectedSlot: (selectedSlot) => set({ selectedSlot: Math.max(0, Math.min(3, selectedSlot)) }),
+
+  setPhoto: (index, dataUrl) =>
+    set((state) => {
+      const next = [...state.photos];
+      next[index] = dataUrl;
+      return { photos: next };
+    }),
+
+  setAllPhotos: (photos) => set({ photos: photos.slice(0, 4) }),
+
+  setSlotBackdrop: (index, backdropId) =>
+    set((state) => {
+      const next = [...state.backdrops];
+      next[index] = backdropId;
+      return { backdrops: next };
+    }),
+
+  setAllBackdrops: (backdropId) =>
+    set({ backdrops: [backdropId, backdropId, backdropId, backdropId] }),
+
+  setAiSegmentationEnabled: (aiSegmentationEnabled) => set({ aiSegmentationEnabled }),
+  setMirrorCamera: (mirrorCamera) => set({ mirrorCamera }),
+
+  setFrameId: (frameId) => set({ frameId }),
+  setCaption: (caption) => set({ caption: caption.slice(0, 32) }),
+  setActiveBrush: (activeBrush) => set({ activeBrush }),
+  setBrushColor: (brushColor) => set({ brushColor }),
+  setBrushSize: (brushSize) => set({ brushSize: Math.max(4, Math.min(48, brushSize)) }),
+
+  addStroke: (stroke) =>
+    set((state) => ({
+      strokes: [...state.strokes, stroke],
+      redoStrokes: [],
+    })),
+
+  undoStroke: () =>
+    set((state) => {
+      if (state.strokes.length === 0) return state;
+      const last = state.strokes[state.strokes.length - 1];
+      return {
+        strokes: state.strokes.slice(0, -1),
+        redoStrokes: [last, ...state.redoStrokes],
+      };
+    }),
+
+  redoStroke: () =>
+    set((state) => {
+      if (state.redoStrokes.length === 0) return state;
+      const [first, ...rest] = state.redoStrokes;
+      return {
+        strokes: [...state.strokes, first],
+        redoStrokes: rest,
+      };
+    }),
+
+  clearStrokes: () => set({ strokes: [], redoStrokes: [] }),
+
+  addSticker: (assetId, x = 0.5, y = 0.25) =>
+    set((state) => {
+      const id = `stk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      // Offset slightly if multiple stickers are added consecutively
+      const jitter = (state.stickers.length % 4) * 0.14;
+      const clampedY = Math.min(0.84, Math.max(0.12, y + jitter));
+      const sticker: PlacedSticker = {
+        id,
+        assetId,
+        x,
+        y: clampedY,
+        scale: 1,
+        rotation: 0,
+      };
+      return {
+        stickers: [...state.stickers, sticker],
+        selectedStickerId: id,
+      };
+    }),
+
+  updateSticker: (id, patch) =>
+    set((state) => ({
+      stickers: state.stickers.map((s) => (s.id === id ? { ...s, ...patch } : s)),
+    })),
+
+  removeSticker: (id) =>
+    set((state) => ({
+      stickers: state.stickers.filter((s) => s.id !== id),
+      selectedStickerId: state.selectedStickerId === id ? null : state.selectedStickerId,
+    })),
+
+  clearStickers: () => set({ stickers: [], selectedStickerId: null }),
+  setSelectedStickerId: (selectedStickerId) => set({ selectedStickerId }),
+
+  updateGlobe: (patch) =>
+    set((state) => ({
+      globe: { ...state.globe, ...patch },
+    })),
+
+  toggleFigurine: (key) =>
+    set((state) => ({
+      globe: {
+        ...state.globe,
+        figurines: {
+          ...state.globe.figurines,
+          [key]: !state.globe.figurines[key],
+        },
+      },
+    })),
+
+  triggerShake: () =>
+    set((state) => ({
+      globe: { ...state.globe, shakeCount: state.globe.shakeCount + 1 },
+    })),
+}));

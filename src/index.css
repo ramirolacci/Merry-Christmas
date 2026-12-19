@@ -1,0 +1,80 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  body {
+    background: radial-gradient(circle at 50% 0%, #1d5d3f 0%, #13422c 55%, #0c2c1d 100%);
+    font-family: 'DM Sans', system-ui, sans-serif;
+    overflow-x: hidden;
+  }
+}
+
+/* Custom festive scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(11, 43, 29, 0.45);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(250, 204, 21, 0.35);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(250, 204, 21, 0.65);
+}
+
+/* Custom range slider */
+input[type='range'].festive-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: rgba(254, 252, 232, 0.22);
+  height: 6px;
+  border-radius: 9999px;
+  outline: none;
+}
+
+input[type='range'].festive-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #facc15;
+  border: 2px solid #0b2b1d;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  transition: transform 0.15s ease;
+}
+
+input[type='range'].festive-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+/* Candy cane pattern utility */
+.bg-candy-stripe {
+  background: repeating-linear-gradient(
+    -45deg,
+    #ffffff,
+    #ffffff 7px,
+    #dc2626 7px,
+    #dc2626 14px
+  );
+}
+
+.glass-panel {
+  background: rgba(27, 87, 59, 0.72);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(254, 252, 232, 0.14);
+}
