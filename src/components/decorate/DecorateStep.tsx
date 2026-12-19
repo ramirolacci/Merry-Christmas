@@ -443,25 +443,36 @@ export function DecorateStep() {
             {/* DRAW TAB */}
             {tab === 'draw' && (
               <div className="mt-4 flex h-[356px] flex-col justify-between space-y-4 overflow-y-auto pr-1">
-                {/* Clean rectangular Undo / Redo */}
-                <div className="grid grid-cols-2 gap-2">
+                {/* Compact studio history toolbar (no giant ghost boxes) */}
+                <div className="flex items-center justify-between rounded-lg bg-pine-950/65 px-2.5 py-1.5">
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={strokes.length === 0}
+                      onClick={undoStroke}
+                      className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-festive-cream/90 transition hover:bg-white/10 hover:text-white disabled:opacity-30"
+                    >
+                      <Undo2 className="h-3.5 w-3.5" />
+                      {t.decorate.undo}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={redoStrokes.length === 0}
+                      onClick={redoStroke}
+                      className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-festive-cream/90 transition hover:bg-white/10 hover:text-white disabled:opacity-30"
+                    >
+                      <Redo2 className="h-3.5 w-3.5" />
+                      {t.decorate.redo}
+                    </button>
+                  </div>
                   <button
                     type="button"
                     disabled={strokes.length === 0}
-                    onClick={undoStroke}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-festive-cream/12 bg-pine-950/55 py-2 text-xs font-semibold text-festive-cream transition hover:border-festive-cream/30 disabled:opacity-35"
+                    onClick={clearStrokes}
+                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-festive-cream/60 transition hover:text-red-300 disabled:opacity-25"
                   >
-                    <Undo2 className="h-3.5 w-3.5" />
-                    {t.decorate.undo}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={redoStrokes.length === 0}
-                    onClick={redoStroke}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-festive-cream/12 bg-pine-950/55 py-2 text-xs font-semibold text-festive-cream transition hover:border-festive-cream/30 disabled:opacity-35"
-                  >
-                    <Redo2 className="h-3.5 w-3.5" />
-                    {t.decorate.redo}
+                    <Trash2 className="h-3.5 w-3.5" />
+                    {t.decorate.clearDrawing}
                   </button>
                 </div>
 
@@ -543,9 +554,20 @@ export function DecorateStep() {
             {/* STICKERS & CUT-OUTS TAB */}
             {tab !== 'draw' && (
               <div className="mt-4 flex h-[356px] flex-col gap-3 overflow-y-auto pr-1">
-                <p className="shrink-0 text-xs leading-relaxed text-festive-cream/70">
-                  {tab === 'cutouts' ? t.decorate.cutoutHint : t.decorate.stickerHint}
-                </p>
+                <div className="flex shrink-0 items-center justify-between gap-2">
+                  <p className="text-xs leading-relaxed text-festive-cream/70">
+                    {tab === 'cutouts' ? t.decorate.cutoutHint : t.decorate.stickerHint}
+                  </p>
+                  {stickers.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={clearStickers}
+                      className="shrink-0 text-[11px] font-medium text-festive-cream/60 underline decoration-festive-cream/25 underline-offset-4 transition hover:text-red-300"
+                    >
+                      {t.decorate.clearStickers}
+                    </button>
+                  )}
+                </div>
 
                 <div className="grid grid-cols-4 gap-2">
                   {filteredAssets.map((asset) => (
@@ -668,35 +690,26 @@ export function DecorateStep() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-2 pt-1">
               <button
                 type="button"
-                onClick={tab === 'draw' ? clearStrokes : clearStickers}
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-festive-cream/15 bg-pine-950/50 px-3 py-2.5 text-xs font-semibold text-festive-cream/85 transition hover:border-red-400/40 hover:text-white"
+                onClick={() => setActiveStep('snowglobe')}
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-festive-gold px-5 py-3.5 font-display text-sm font-bold text-pine-950 shadow-glow transition hover:bg-amber-300"
               >
-                <Trash2 className="h-3.5 w-3.5" />
-                {tab === 'draw' ? t.decorate.clearDrawing : t.decorate.clearStickers}
+                <span>{t.common.nextGlobe}</span>
+                <ArrowRight className="h-4 w-4" />
               </button>
 
               <button
                 type="button"
                 disabled={isSaving}
                 onClick={handleSavePng}
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-festive-gold/35 bg-pine-950/50 px-3 py-2.5 text-xs font-semibold text-festive-gold transition hover:bg-festive-gold/10 disabled:opacity-50"
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-pine-700/80 px-4 py-2.5 text-xs font-semibold text-festive-cream transition hover:bg-pine-600/90 disabled:opacity-50"
               >
-                <Download className="h-3.5 w-3.5" />
+                <Download className="h-3.5 w-3.5 text-festive-gold" />
                 {t.decorate.savePng}
               </button>
             </div>
-
-            <button
-              type="button"
-              onClick={() => setActiveStep('snowglobe')}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-festive-gold px-5 py-3.5 font-display text-sm font-bold text-pine-950 shadow-glow transition hover:bg-amber-300"
-            >
-              <span>{t.common.nextGlobe}</span>
-              <ArrowRight className="h-4 w-4" />
-            </button>
           </div>
         </div>
       </aside>
