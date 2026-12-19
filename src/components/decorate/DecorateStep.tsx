@@ -442,7 +442,7 @@ export function DecorateStep() {
 
             {/* DRAW TAB */}
             {tab === 'draw' && (
-              <div className="mt-4 space-y-5">
+              <div className="mt-4 flex h-[356px] flex-col justify-between space-y-4 overflow-y-auto pr-1">
                 {/* Clean rectangular Undo / Redo */}
                 <div className="grid grid-cols-2 gap-2">
                   <button
@@ -542,23 +542,23 @@ export function DecorateStep() {
 
             {/* STICKERS & CUT-OUTS TAB */}
             {tab !== 'draw' && (
-              <div className="mt-4 space-y-4">
-                <p className="text-xs leading-relaxed text-festive-cream/70">
+              <div className="mt-4 flex h-[356px] flex-col gap-3 overflow-y-auto pr-1">
+                <p className="shrink-0 text-xs leading-relaxed text-festive-cream/70">
                   {tab === 'cutouts' ? t.decorate.cutoutHint : t.decorate.stickerHint}
                 </p>
 
-                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                <div className="grid grid-cols-4 gap-2">
                   {filteredAssets.map((asset) => (
                     <button
                       key={asset.id}
                       type="button"
                       onClick={() => addSticker(asset.id)}
-                      className="flex flex-col items-center justify-center gap-1 rounded-lg border border-festive-cream/10 bg-pine-950/45 p-2.5 transition hover:border-festive-gold/55 hover:bg-pine-950/80"
+                      className="flex flex-col items-center justify-center gap-1 rounded-lg border border-festive-cream/10 bg-pine-950/45 p-2 transition hover:border-festive-gold/55 hover:bg-pine-950/80"
                     >
                       <img
                         src={asset.svg}
                         alt={lang === 'es' ? asset.labelEs : asset.labelEn}
-                        className="h-11 w-11 object-contain"
+                        className="h-9 w-9 object-contain"
                       />
                       <span className="w-full truncate text-center text-[10px] font-medium text-festive-cream/85">
                         {lang === 'es' ? asset.labelEs : asset.labelEn}
