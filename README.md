@@ -24,8 +24,10 @@ pnpm test
 pnpm build
 ```
 
-## Despliegue en Vercel
+## Despliegue en Netlify
 
-1. Sube este repositorio a GitHub/GitLab/Bitbucket (o usa `vercel` CLI).
-2. Importa el proyecto en [Vercel](https://vercel.com) — detectará Vite automáticamente con `vercel.json` incluido.
-3. Obtendrás HTTPS automático (necesario para acceso a cámara WebRTC en navegadores modernos).
+1. Sube este repositorio a GitHub, GitLab o Bitbucket.
+2. En [Netlify](https://app.netlify.com), haz clic en **Add new site → Import an existing project** y selecciona el repositorio.
+3. Netlify leerá automáticamente `netlify.toml` (`pnpm build`, carpeta `dist`, redirección SPA y headers de seguridad/cámara).
+4. También puedes desplegar manualmente arrastrando la carpeta `dist/` a [Netlify Drop](https://app.netlify.com/drop) después de ejecutar `pnpm build`.
+5. Obtendrás HTTPS automático (necesario para que funcione la cámara WebRTC en móviles y escritorio).
