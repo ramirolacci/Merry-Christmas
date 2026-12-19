@@ -357,3 +357,109 @@ export function CandleFigurine({ position }: { position: [number, number, number
     </group>
   );
 }
+
+export function GiftPileFigurine({
+  position,
+  rotation = [0, 0, 0],
+}: {
+  position: [number, number, number];
+  rotation?: [number, number, number];
+}) {
+  return (
+    <group position={position} rotation={rotation} name="Figurine_GiftPile">
+      {/* Large red gift box with gold ribbon */}
+      <group position={[0.1, 0.17, 0]} rotation={[0, 0.18, 0]}>
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[0.42, 0.34, 0.42]} />
+          <meshStandardMaterial color="#b91c1c" roughness={0.45} />
+        </mesh>
+        <mesh>
+          <boxGeometry args={[0.44, 0.35, 0.08]} />
+          <meshStandardMaterial color="#ecc44d" metalness={0.45} roughness={0.25} />
+        </mesh>
+        <mesh>
+          <boxGeometry args={[0.08, 0.35, 0.44]} />
+          <meshStandardMaterial color="#ecc44d" metalness={0.45} roughness={0.25} />
+        </mesh>
+        {/* Ribbon bow */}
+        <mesh position={[-0.06, 0.21, 0]} rotation={[0, 0, 0.45]}>
+          <torusGeometry args={[0.06, 0.02, 8, 16]} />
+          <meshStandardMaterial color="#facc15" metalness={0.5} roughness={0.25} />
+        </mesh>
+        <mesh position={[0.06, 0.21, 0]} rotation={[0, 0, -0.45]}>
+          <torusGeometry args={[0.06, 0.02, 8, 16]} />
+          <meshStandardMaterial color="#facc15" metalness={0.5} roughness={0.25} />
+        </mesh>
+      </group>
+
+      {/* Medium emerald pine gift box with red ribbon */}
+      <group position={[-0.3, 0.13, 0.08]} rotation={[0, -0.28, 0]}>
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[0.3, 0.26, 0.3]} />
+          <meshStandardMaterial color="#15803d" roughness={0.5} />
+        </mesh>
+        <mesh>
+          <boxGeometry args={[0.315, 0.27, 0.065]} />
+          <meshStandardMaterial color="#dc2626" roughness={0.4} />
+        </mesh>
+        <mesh>
+          <boxGeometry args={[0.065, 0.27, 0.315]} />
+          <meshStandardMaterial color="#dc2626" roughness={0.4} />
+        </mesh>
+      </group>
+
+      {/* Small warm ivory gift box resting on top/front */}
+      <group position={[-0.05, 0.11, -0.3]} rotation={[0, 0.42, 0]}>
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[0.22, 0.22, 0.22]} />
+          <meshStandardMaterial color="#fef3c7" roughness={0.5} />
+        </mesh>
+        <mesh>
+          <boxGeometry args={[0.23, 0.23, 0.05]} />
+          <meshStandardMaterial color="#b91c1c" roughness={0.4} />
+        </mesh>
+        <mesh>
+          <boxGeometry args={[0.05, 0.23, 0.23]} />
+          <meshStandardMaterial color="#b91c1c" roughness={0.4} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+export function LanternFigurine({ position }: { position: [number, number, number] }) {
+  return (
+    <group position={position} name="Figurine_Lantern">
+      {/* Cast-iron base & slim post */}
+      <mesh position={[0, 0.05, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.12, 0.16, 0.1, 14]} />
+        <meshStandardMaterial color="#1e293b" metalness={0.55} roughness={0.45} />
+      </mesh>
+      <mesh position={[0, 0.46, 0]} castShadow>
+        <cylinderGeometry args={[0.035, 0.048, 0.74, 12]} />
+        <meshStandardMaterial color="#1e293b" metalness={0.55} roughness={0.45} />
+      </mesh>
+      {/* Lantern glowing glass housing */}
+      <mesh position={[0, 0.92, 0]}>
+        <cylinderGeometry args={[0.11, 0.085, 0.22, 6]} />
+        <meshStandardMaterial
+          color="#fef9c3"
+          emissive="#facc15"
+          emissiveIntensity={1.2}
+          roughness={0.18}
+        />
+      </mesh>
+      {/* Lantern cap + snow puff */}
+      <mesh position={[0, 1.07, 0]} castShadow>
+        <coneGeometry args={[0.15, 0.12, 6]} />
+        <meshStandardMaterial color="#1e293b" metalness={0.5} roughness={0.45} />
+      </mesh>
+      <mesh position={[0, 1.11, 0]}>
+        <coneGeometry args={[0.11, 0.08, 6]} />
+        <meshStandardMaterial color="#f8fafc" roughness={0.6} />
+      </mesh>
+      {/* Soft warm glow illuminating the rear snow */}
+      <pointLight position={[0, 0.92, 0]} intensity={0.45} color="#fde68a" distance={2.8} />
+    </group>
+  );
+}

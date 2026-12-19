@@ -17,6 +17,8 @@ import {
   Bird,
   Sparkles,
   UserRound,
+  Gift,
+  LampFloor,
 } from 'lucide-react';
 import { GLOBE_BASE_COLORS } from '../../data/frames';
 import { useBoothStore, type GlobeFigurines } from '../../store/useBoothStore';
@@ -37,6 +39,8 @@ const FIGURINE_ITEMS: { key: keyof GlobeFigurines; icon: typeof Trees }[] = [
   { key: 'penguin', icon: Bird },
   { key: 'snowman', icon: UserRound },
   { key: 'candle', icon: Flame },
+  { key: 'gifts', icon: Gift },
+  { key: 'lantern', icon: LampFloor },
 ];
 
 export function SnowGlobeStep() {
@@ -413,7 +417,7 @@ export function SnowGlobeStep() {
                 <span className="mb-2 block text-xs font-semibold uppercase tracking-wider text-festive-cream/70">
                   {t.globe.figurinesTitle}
                 </span>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-4 gap-2">
                   {FIGURINE_ITEMS.map(({ key, icon: Icon }) => {
                     const enabled = globe.figurines[key];
                     return (

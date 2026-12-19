@@ -12,6 +12,8 @@ import {
 import {
   CandleFigurine,
   ChristmasTree,
+  GiftPileFigurine,
+  LanternFigurine,
   PenguinFigurine,
   ReindeerFigurine,
   SnowmanFigurine,
@@ -436,6 +438,12 @@ export function SnowGlobeScene({ exportGroupRef, forceSpinSpeed = 0 }: SnowGlobe
         </AnimatedFigurineSlot>
         <AnimatedFigurineSlot active={globe.figurines.candle}>
           <CandleFigurine position={[0.68, 0.02, 1.38]} />
+        </AnimatedFigurineSlot>
+        <AnimatedFigurineSlot active={globe.figurines.gifts}>
+          <GiftPileFigurine position={[-0.08, 0.02, -1.28]} rotation={[0, 0.12, 0]} />
+        </AnimatedFigurineSlot>
+        <AnimatedFigurineSlot active={globe.figurines.lantern}>
+          <LanternFigurine position={[-1.08, 0.02, -1.04]} />
         </AnimatedFigurineSlot>
 
         {/* FALLING 3D SNOWFLAKES */}

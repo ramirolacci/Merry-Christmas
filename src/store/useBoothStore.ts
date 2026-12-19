@@ -34,6 +34,8 @@ export interface GlobeFigurines {
   penguin: boolean;
   snowman: boolean;
   candle: boolean;
+  gifts: boolean;
+  lantern: boolean;
 }
 
 export interface GlobeConfig {
@@ -165,6 +167,8 @@ export const useBoothStore = create<BoothState>((set) => ({
       penguin: true,
       snowman: true,
       candle: true,
+      gifts: true,
+      lantern: true,
     },
   },
 

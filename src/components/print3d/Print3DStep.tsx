@@ -135,7 +135,7 @@ export function Print3DStep() {
             <div className="rounded-2xl bg-pine-950/55 p-3 ring-1 ring-white/10">
               <dt className="text-xs text-festive-cream/65">{t.print3d.specFigurines}</dt>
               <dd className="mt-0.5 font-display text-lg font-bold text-white">
-                {activeFigurineCount} / 6
+                {activeFigurineCount} / 8
               </dd>
             </div>
             <div className="rounded-2xl bg-pine-950/55 p-3 ring-1 ring-white/10">
