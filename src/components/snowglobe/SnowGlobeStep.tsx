@@ -11,6 +11,12 @@ import {
   Smartphone,
   Maximize2,
   Minimize2,
+  Trees,
+  Home,
+  Flame,
+  Bird,
+  Sparkles,
+  UserRound,
 } from 'lucide-react';
 import { GLOBE_BASE_COLORS } from '../../data/frames';
 import { useBoothStore, type GlobeFigurines } from '../../store/useBoothStore';
@@ -24,13 +30,13 @@ import {
 import { generateDemoPhotos } from '../../utils/demoPhotos';
 import { SnowGlobeScene } from './SnowGlobeScene';
 
-const FIGURINE_KEYS: (keyof GlobeFigurines)[] = [
-  'trees',
-  'reindeer',
-  'house',
-  'penguin',
-  'snowman',
-  'candle',
+const FIGURINE_ITEMS: { key: keyof GlobeFigurines; icon: typeof Trees }[] = [
+  { key: 'trees', icon: Trees },
+  { key: 'reindeer', icon: Sparkles },
+  { key: 'house', icon: Home },
+  { key: 'penguin', icon: Bird },
+  { key: 'snowman', icon: UserRound },
+  { key: 'candle', icon: Flame },
 ];
 
 export function SnowGlobeStep() {
@@ -76,7 +82,6 @@ export function SnowGlobeStep() {
     [],
   );
 
-  // Allow ESC key to leave Clean View fullscreen
   useEffect(() => {
     if (!cleanView) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -181,7 +186,7 @@ export function SnowGlobeStep() {
 
   return (
     <section className="grid flex-1 grid-cols-1 items-stretch gap-7 lg:grid-cols-12">
-      {/* LEFT: Full-height 3D Snow Globe Stage matching right panel height */}
+      {/* LEFT: Full-height 3D Snow Globe Stage with non-overlapping left vertical dock */}
       <div
         className={
           cleanView
@@ -218,6 +223,60 @@ export function SnowGlobeStep() {
             </div>
           )}
 
+          {/* Left vertical studio dock (identical style to Decorate zoom dock — NEVER overlaps the globe!) */}
+          <div className="absolute left-3.5 top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-1 rounded-lg border border-festive-cream/12 bg-pine-900/90 p-1.5 text-festive-cream shadow-lg backdrop-blur-sm">
+            <button
+              type="button"
+              onClick={triggerShake}
+              title={t.globe.shake}
+              className="flex flex-col items-center gap-0.5 rounded px-2 py-1.5 text-[10px] font-semibold text-festive-gold transition hover:bg-white/10"
+            >
+              <Snowflake className="h-4 w-4" />
+              <span>{lang === 'es' ? 'Agitar' : 'Shake'}</span>
+            </button>
+
+            <div className="my-0.5 h-px w-7 bg-festive-cream/15" />
+
+            {!cleanView && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => updateGlobe({ autoRotate: !globe.autoRotate })}
+                  aria-pressed={globe.autoRotate}
+                  title={t.globe.autoRotate}
+                  className={`flex flex-col items-center gap-0.5 rounded px-2 py-1.5 text-[10px] font-medium transition ${
+                    globe.autoRotate
+                      ? 'bg-pine-800 text-festive-gold'
+                      : 'text-festive-cream/70 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <RotateCw className="h-3.5 w-3.5" />
+                  <span>{lang === 'es' ? 'Girar' : 'Spin'}</span>
+                </button>
+                <div className="my-0.5 h-px w-7 bg-festive-cream/15" />
+              </>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setCleanView((v) => !v)}
+              title={cleanView ? t.globe.exitCleanView : t.globe.cleanView}
+              className="flex flex-col items-center gap-0.5 rounded px-2 py-1.5 text-[10px] font-medium text-festive-cream/80 transition hover:bg-white/10 hover:text-white"
+            >
+              {cleanView ? (
+                <>
+                  <Minimize2 className="h-3.5 w-3.5 text-festive-gold" />
+                  <span>{t.globe.exitCleanView}</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="h-3.5 w-3.5" />
+                  <span>{lang === 'es' ? 'Limpia' : 'Clean'}</span>
+                </>
+              )}
+            </button>
+          </div>
+
           <div
             ref={canvasContainerRef}
             className={`w-full flex-1 cursor-grab active:cursor-grabbing ${
@@ -237,56 +296,8 @@ export function SnowGlobeStep() {
             </Canvas>
           </div>
 
-          {/* Unified sleek studio dock bar at bottom of 3D stage (no scattered ghost boxes) */}
-          <div className="pointer-events-none absolute inset-x-4 bottom-4 flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={triggerShake}
-              className="pointer-events-auto inline-flex items-center gap-2 rounded-lg bg-festive-gold px-4 py-2 font-display text-xs font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 sm:text-sm"
-            >
-              <Snowflake className="h-4 w-4" />
-              {t.globe.shake}
-            </button>
-
-            <div className="pointer-events-auto inline-flex items-center gap-1 rounded-lg border border-festive-cream/12 bg-pine-950/85 p-1 backdrop-blur-md">
-              {!cleanView && (
-                <button
-                  type="button"
-                  onClick={() => updateGlobe({ autoRotate: !globe.autoRotate })}
-                  aria-pressed={globe.autoRotate}
-                  className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition ${
-                    globe.autoRotate
-                      ? 'bg-pine-800 text-festive-gold'
-                      : 'text-festive-cream/70 hover:text-white'
-                  }`}
-                >
-                  <RotateCw className="h-3.5 w-3.5" />
-                  {t.globe.autoRotate}
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setCleanView((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-festive-cream/85 transition hover:bg-white/10 hover:text-white"
-              >
-                {cleanView ? (
-                  <>
-                    <Minimize2 className="h-3.5 w-3.5 text-festive-gold" />
-                    {t.globe.exitCleanView}
-                  </>
-                ) : (
-                  <>
-                    <Maximize2 className="h-3.5 w-3.5 text-festive-gold" />
-                    {t.globe.cleanView}
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-
           {isRecording && (
-            <div className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-lg bg-red-600/90 px-3 py-1.5 font-display text-xs font-bold text-white shadow">
+            <div className="absolute right-4 top-4 inline-flex items-center gap-2 rounded-lg bg-red-600/90 px-3 py-1.5 font-display text-xs font-bold text-white shadow">
               <span className="h-2 w-2 animate-ping rounded-full bg-white" />
               {t.globe.recording} ({recordSecondsLeft}s)
             </div>
@@ -310,7 +321,7 @@ export function SnowGlobeStep() {
                 </p>
               </div>
 
-              {/* Base Color (matching Decorate rounded-md swatches) */}
+              {/* Base Color */}
               <div>
                 <span className="mb-2 block text-xs font-semibold uppercase tracking-wider text-festive-cream/70">
                   {t.globe.baseColor}
@@ -397,13 +408,13 @@ export function SnowGlobeStep() {
                 </div>
               </div>
 
-              {/* Figurines Toggles (clean tactile dark chips with subtle gold status dot) */}
+              {/* Figurines Visual Icon Cards (matching Decorate sticker/brush cards) */}
               <div>
                 <span className="mb-2 block text-xs font-semibold uppercase tracking-wider text-festive-cream/70">
                   {t.globe.figurinesTitle}
                 </span>
                 <div className="grid grid-cols-3 gap-2">
-                  {FIGURINE_KEYS.map((key) => {
+                  {FIGURINE_ITEMS.map(({ key, icon: Icon }) => {
                     const enabled = globe.figurines[key];
                     return (
                       <button
@@ -411,16 +422,15 @@ export function SnowGlobeStep() {
                         type="button"
                         aria-pressed={enabled}
                         onClick={() => toggleFigurine(key)}
-                        className={`flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
+                        className={`flex flex-col items-center justify-center gap-1 rounded-lg border py-2.5 text-[11px] font-medium transition ${
                           enabled
-                            ? 'bg-pine-950/90 text-festive-cream ring-1 ring-festive-gold/55'
-                            : 'bg-pine-950/35 text-festive-cream/45 hover:text-festive-cream/75'
+                            ? 'border-festive-gold/70 bg-pine-950/90 text-festive-cream'
+                            : 'border-festive-cream/10 bg-pine-950/35 text-festive-cream/40 hover:border-festive-cream/25 hover:text-festive-cream/75'
                         }`}
                       >
-                        <span
-                          className={`h-1.5 w-1.5 rounded-full transition-colors ${
-                            enabled ? 'bg-festive-gold' : 'bg-festive-cream/25'
-                          }`}
+                        <Icon
+                          className={`h-4 w-4 ${enabled ? 'text-festive-gold' : 'text-festive-cream/35'}`}
+                          strokeWidth={1.8}
                         />
                         <span>{t.globe.figurines[key]}</span>
                       </button>
@@ -429,13 +439,13 @@ export function SnowGlobeStep() {
                 </div>
               </div>
 
-              {/* Real Switch for Merry Globe watermark (consistent with Screen 1 switches) */}
+              {/* Switch directly next to label (identical to Screen 1 switches) */}
               <button
                 type="button"
                 role="switch"
                 aria-checked={globe.showWatermark}
                 onClick={() => updateGlobe({ showWatermark: !globe.showWatermark })}
-                className="flex w-full items-center justify-between pt-1 text-xs font-medium text-festive-cream/85 focus:outline-none"
+                className="inline-flex items-center gap-3 pt-1 text-xs font-medium text-festive-cream/85 focus:outline-none"
               >
                 <span>{t.globe.watermarkToggle}</span>
                 <span
@@ -454,20 +464,8 @@ export function SnowGlobeStep() {
               </button>
             </div>
 
-            {/* Clean Solid Export & Next Step Actions (zero truncated text or ghost borders) */}
+            {/* Clean Export & Primary Side-by-Side Row (consistent with Decorate CTA bar) */}
             <div className="space-y-2.5 border-t border-festive-cream/10 pt-4">
-              <button
-                type="button"
-                disabled={isRecording}
-                onClick={handleRecordStoryVideo}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-festive-red px-4 py-3 font-display text-sm font-bold text-festive-cream transition hover:bg-[#a62229] disabled:opacity-60"
-              >
-                <Video className="h-4 w-4 text-festive-gold" />
-                {isRecording
-                  ? `${t.globe.recording} (${recordSecondsLeft}s)`
-                  : t.globe.recordVideo}
-              </button>
-
               <div className="grid grid-cols-3 gap-2">
                 <button
                   type="button"
@@ -497,14 +495,30 @@ export function SnowGlobeStep() {
                 </button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setActiveStep('print3d')}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-festive-gold px-5 py-3.5 font-display text-sm font-bold text-pine-950 shadow-glow transition hover:bg-amber-300"
-              >
-                <span>{t.steps.print3d}</span>
-                <ArrowRight className="h-4 w-4" />
-              </button>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  disabled={isRecording}
+                  onClick={handleRecordStoryVideo}
+                  className="flex items-center justify-center gap-2 rounded-lg bg-festive-red px-3 py-3 font-display text-xs font-bold text-festive-cream transition hover:bg-[#a62229] disabled:opacity-60 sm:text-sm"
+                >
+                  <Video className="h-4 w-4 text-festive-gold" />
+                  <span>
+                    {isRecording
+                      ? `${t.globe.recording} (${recordSecondsLeft}s)`
+                      : t.globe.recordVideo}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveStep('print3d')}
+                  className="flex items-center justify-center gap-2 rounded-lg bg-festive-gold px-3 py-3 font-display text-xs font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 sm:text-sm"
+                >
+                  <span>{t.steps.print3d}</span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
             </div>
           </div>
         </aside>

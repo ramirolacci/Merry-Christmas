@@ -20,14 +20,14 @@ describe('UI Header, Navigation & i18n', () => {
     expect(screen.getAllByText('Fotos').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Decorar').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Esfera 3D').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Imprimir 3D').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Exportar 3D').length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByText('EN'));
 
     expect(screen.getAllByText('Snap').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Decorate').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Snow globe').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Print in 3D').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Export 3D').length).toBeGreaterThan(0);
   });
 
   it('navigates between all 4 steps via header tabs', () => {
@@ -38,7 +38,7 @@ describe('UI Header, Navigation & i18n', () => {
     fireEvent.click(screen.getAllByText('Esfera 3D')[0]);
     expect(useBoothStore.getState().activeStep).toBe('snowglobe');
 
-    fireEvent.click(screen.getAllByText('Imprimir 3D')[0]);
+    fireEvent.click(screen.getAllByText('Exportar 3D')[0]);
     expect(useBoothStore.getState().activeStep).toBe('print3d');
   });
 

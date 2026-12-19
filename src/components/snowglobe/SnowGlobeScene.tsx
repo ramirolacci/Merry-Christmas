@@ -326,8 +326,8 @@ export function SnowGlobeScene({ exportGroupRef, forceSpinSpeed = 0 }: SnowGlobe
             <meshStandardMaterial color={baseColor.hex} roughness={0.34} metalness={0.22} />
           </mesh>
 
-          {/* Curved Gold Engraving Band */}
-          <mesh position={[0, -0.44, 0]} rotation={[0, -Math.PI / 2, 0]} name="BaseEngraving">
+          {/* Curved Gold Engraving Band centered directly on the front face (+Z) */}
+          <mesh position={[0, -0.44, 0]} rotation={[0, 0, 0]} name="BaseEngraving">
             <cylinderGeometry args={[2.55, 2.885, 0.72, 64, 1, true]} />
             <meshStandardMaterial
               map={engravingTexture}
