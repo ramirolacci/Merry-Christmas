@@ -17,29 +17,28 @@ describe('UI Header, Navigation & i18n', () => {
 
   it('switches language between Spanish and English', () => {
     render(<Header />);
-    expect(screen.getByText('Fotos')).toBeInTheDocument();
-    expect(screen.getByText('Decorar')).toBeInTheDocument();
-    expect(screen.getByText('Esfera 3D')).toBeInTheDocument();
-    expect(screen.getByText('Imprimir 3D')).toBeInTheDocument();
+    expect(screen.getAllByText('Fotos').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Decorar').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Esfera 3D').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Imprimir 3D').length).toBeGreaterThan(0);
 
-    const langBtn = screen.getByText('ES').closest('button')!;
-    fireEvent.click(langBtn);
+    fireEvent.click(screen.getByText('EN'));
 
-    expect(screen.getByText('Snap')).toBeInTheDocument();
-    expect(screen.getByText('Decorate')).toBeInTheDocument();
-    expect(screen.getByText('Snow globe')).toBeInTheDocument();
-    expect(screen.getByText('Print in 3D')).toBeInTheDocument();
+    expect(screen.getAllByText('Snap').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Decorate').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Snow globe').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Print in 3D').length).toBeGreaterThan(0);
   });
 
   it('navigates between all 4 steps via header tabs', () => {
     render(<Header />);
-    fireEvent.click(screen.getByText('Decorar'));
+    fireEvent.click(screen.getAllByText('Decorar')[0]);
     expect(useBoothStore.getState().activeStep).toBe('decorate');
 
-    fireEvent.click(screen.getByText('Esfera 3D'));
+    fireEvent.click(screen.getAllByText('Esfera 3D')[0]);
     expect(useBoothStore.getState().activeStep).toBe('snowglobe');
 
-    fireEvent.click(screen.getByText('Imprimir 3D'));
+    fireEvent.click(screen.getAllByText('Imprimir 3D')[0]);
     expect(useBoothStore.getState().activeStep).toBe('print3d');
   });
 

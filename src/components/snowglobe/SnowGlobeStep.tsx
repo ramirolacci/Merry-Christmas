@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import type * as THREE from 'three';
 import {
-  Sparkles,
   RotateCw,
   Camera,
   Video,
@@ -164,24 +163,23 @@ export function SnowGlobeStep() {
       {/* LEFT: Interactive 3D Snow Globe Stage (supports Fullscreen Clean View for screen-recording) */}
       <div className={cleanView ? 'fixed inset-0 z-50 flex flex-col bg-pine-950' : 'lg:col-span-7 xl:col-span-8'}>
         {!cleanView && !hasAnyPhoto && (
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-amber-400/15 px-4 py-2.5 text-xs text-festive-cream ring-1 ring-festive-gold/40">
+          <div className="mb-3 flex items-center justify-between gap-3 border-b border-festive-cream/15 pb-2.5 text-xs text-festive-cream/75">
             <span>{t.decorate.emptyStripDesc}</span>
             <button
               type="button"
               onClick={() => setAllPhotos(generateDemoPhotos(backdrops))}
-              className="inline-flex items-center gap-1 rounded-full bg-festive-gold px-3 py-1 font-display text-xs font-bold text-pine-950 hover:bg-yellow-300"
+              className="shrink-0 font-semibold text-festive-gold underline decoration-festive-gold/40 underline-offset-4 hover:text-amber-200"
             >
-              <Sparkles className="h-3.5 w-3.5" />
               {t.snap.loadDemo}
             </button>
           </div>
         )}
 
         <div
-          className={`relative overflow-hidden bg-gradient-to-b from-pine-800/85 via-pine-900/95 to-pine-950 ${
+          className={`relative overflow-hidden bg-gradient-to-b from-pine-850/90 via-pine-900/95 to-pine-950 ${
             cleanView
               ? 'flex h-full w-full flex-1 flex-col'
-              : 'rounded-[2rem] shadow-festive ring-1 ring-white/15'
+              : 'rounded-2xl border border-festive-cream/10 shadow-festive'
           }`}
         >
           {/* Optional Clean View Subtle Top Title */}
@@ -213,18 +211,14 @@ export function SnowGlobeStep() {
             </Canvas>
           </div>
 
-          {/* Floating Interactive Action Pills over the 3D viewport */}
+          {/* Clean architectural viewport controls */}
           <div className="pointer-events-none absolute inset-x-4 bottom-4 flex flex-wrap items-center justify-between gap-2">
             <button
               type="button"
               onClick={triggerShake}
-              className={`pointer-events-auto inline-flex items-center gap-2 rounded-full px-4 py-2.5 font-display text-xs font-bold shadow-glow transition hover:scale-105 sm:text-sm ${
-                cleanView
-                  ? 'bg-festive-gold/85 text-pine-950 backdrop-blur-md hover:bg-festive-gold'
-                  : 'bg-festive-gold text-pine-950 hover:bg-yellow-300'
-              }`}
+              className="pointer-events-auto inline-flex items-center gap-2 rounded-lg bg-festive-gold px-4 py-2.5 font-display text-xs font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 sm:text-sm"
             >
-              <Snowflake className="h-4 w-4 animate-spin" style={{ animationDuration: '6s' }} />
+              <Snowflake className="h-4 w-4" />
               {t.globe.shake}
             </button>
 
@@ -234,10 +228,10 @@ export function SnowGlobeStep() {
                   type="button"
                   onClick={() => updateGlobe({ autoRotate: !globe.autoRotate })}
                   aria-pressed={globe.autoRotate}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 font-display text-xs font-semibold backdrop-blur-md transition ${
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium backdrop-blur-md transition ${
                     globe.autoRotate
-                      ? 'bg-white/20 text-white ring-1 ring-festive-gold/60'
-                      : 'bg-black/35 text-white/75 ring-1 ring-white/15'
+                      ? 'border-festive-gold/50 bg-pine-950/75 text-festive-gold'
+                      : 'border-white/15 bg-pine-950/60 text-festive-cream/75 hover:text-white'
                   }`}
                 >
                   <RotateCw className="h-3.5 w-3.5" />
@@ -248,7 +242,7 @@ export function SnowGlobeStep() {
               <button
                 type="button"
                 onClick={() => setCleanView((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-black/40 px-3.5 py-2 font-display text-xs font-semibold text-white ring-1 ring-white/20 backdrop-blur-md transition hover:bg-black/60"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-pine-950/65 px-3 py-2 text-xs font-medium text-festive-cream backdrop-blur-md transition hover:border-festive-gold/40 hover:text-white"
               >
                 {cleanView ? (
                   <>
@@ -281,7 +275,7 @@ export function SnowGlobeStep() {
       {/* RIGHT: Snow Globe Customization & Social Export Panel */}
       {!cleanView && (
         <aside className="lg:col-span-5 xl:col-span-4">
-          <div className="glass-panel space-y-5 rounded-3xl p-5 shadow-festive">
+          <div className="studio-surface space-y-5 rounded-2xl p-5">
             <div>
               <h2 className="font-festive text-2xl text-festive-cream">{t.globe.title}</h2>
               <p className="mt-1 text-xs leading-relaxed text-festive-cream/75">
@@ -391,15 +385,14 @@ export function SnowGlobeStep() {
             </label>
 
             {/* Export & Viral Share Buttons */}
-            <div className="space-y-2 border-t border-white/10 pt-4">
-              {/* Highlighted Primary Viral Action: 9:16 MP4 Story Video + Share */}
+            <div className="space-y-2.5 border-t border-festive-cream/10 pt-4">
               <button
                 type="button"
                 disabled={isRecording}
                 onClick={handleRecordStoryVideo}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-pink-500 via-red-500 to-amber-500 px-4 py-3 font-display text-sm font-bold text-white shadow-lg transition hover:scale-[1.01] hover:brightness-110 disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-festive-red px-4 py-3 font-display text-sm font-bold text-festive-cream ring-1 ring-festive-gold/30 transition hover:bg-[#a62229] disabled:opacity-60"
               >
-                <Video className="h-4 w-4" />
+                <Video className="h-4 w-4 text-festive-gold" />
                 {isRecording
                   ? `${t.globe.recording} (${recordSecondsLeft}s)`
                   : t.globe.recordVideo}
@@ -409,7 +402,7 @@ export function SnowGlobeStep() {
                 <button
                   type="button"
                   onClick={handleStoryCard}
-                  className="inline-flex items-center justify-center gap-1 rounded-xl bg-festive-gold/20 px-2 py-2.5 font-display text-[11px] font-bold text-festive-gold ring-1 ring-festive-gold/50 transition hover:bg-festive-gold/30"
+                  className="inline-flex items-center justify-center gap-1 rounded-lg border border-festive-cream/15 bg-pine-950/50 px-2 py-2 text-[11px] font-semibold text-festive-cream transition hover:border-festive-gold/45 hover:text-festive-gold"
                 >
                   <Smartphone className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">{t.globe.storiesPng}</span>
@@ -418,16 +411,16 @@ export function SnowGlobeStep() {
                 <button
                   type="button"
                   onClick={handleSnapshotPng}
-                  className="inline-flex items-center justify-center gap-1 rounded-xl bg-white/15 px-2 py-2.5 font-display text-[11px] font-semibold text-white ring-1 ring-white/20 transition hover:bg-white/25"
+                  className="inline-flex items-center justify-center gap-1 rounded-lg border border-festive-cream/15 bg-pine-950/50 px-2 py-2 text-[11px] font-semibold text-festive-cream transition hover:border-festive-gold/45 hover:text-festive-gold"
                 >
-                  <Camera className="h-3.5 w-3.5 shrink-0 text-festive-gold" />
+                  <Camera className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">PNG HD</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handleNativeSharePhoto}
-                  className="inline-flex items-center justify-center gap-1 rounded-xl bg-emerald-500/25 px-2 py-2.5 font-display text-[11px] font-bold text-emerald-100 ring-1 ring-emerald-400/50 transition hover:bg-emerald-500/35"
+                  className="inline-flex items-center justify-center gap-1 rounded-lg border border-festive-cream/15 bg-pine-950/50 px-2 py-2 text-[11px] font-semibold text-festive-cream transition hover:border-festive-gold/45 hover:text-festive-gold"
                 >
                   <Share2 className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">{t.globe.shareNative}</span>
@@ -437,10 +430,10 @@ export function SnowGlobeStep() {
               <button
                 type="button"
                 onClick={() => setActiveStep('print3d')}
-                className="mt-1 flex w-full items-center justify-center gap-2 rounded-2xl bg-festive-gold px-5 py-3.5 font-display text-base font-bold text-pine-950 shadow-glow transition hover:scale-[1.01] hover:bg-yellow-300"
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-festive-gold px-5 py-3.5 font-display text-sm font-bold text-pine-950 shadow-glow transition hover:bg-amber-300"
               >
                 <span>{t.common.nextPrint}</span>
-                <ArrowRight className="h-5 w-5" />
+                <ArrowRight className="h-4 w-4" />
               </button>
             </div>
           </div>

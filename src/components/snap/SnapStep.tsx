@@ -4,13 +4,10 @@ import {
   CameraOff,
   Upload,
   Sparkles,
-  FlipHorizontal2,
-  Wand2,
   Trash2,
   RefreshCw,
   ArrowRight,
-  CheckCircle2,
-  Images,
+  Check,
 } from 'lucide-react';
 import type { ImageSegmenter } from '@mediapipe/tasks-vision';
 import { BACKDROPS, getBackdropById } from '../../data/backdrops';
@@ -26,8 +23,7 @@ import { generateDemoPhotos } from '../../utils/demoPhotos';
 const CAM_W = 640;
 const CAM_H = 480;
 
-// Decorative fairy lights positioned around the red photobooth frame
-const FAIRY_LIGHTS = Array.from({ length: 24 }, (_, i) => i);
+const FAIRY_LIGHTS = Array.from({ length: 14 }, (_, i) => i);
 
 export function SnapStep() {
   const { lang, t } = useTranslation();
@@ -67,27 +63,35 @@ export function SnapStep() {
   const currentBackdropId = backdrops[selectedSlot] ?? 'winter-village';
   const filledCount = photos.filter(Boolean).length;
 
-  // Initialize offscreen helper canvases once
   useEffect(() => {
     personCanvasRef.current = document.createElement('canvas');
     maskCanvasRef.current = document.createElement('canvas');
   }, []);
 
-  // Load MediaPipe segmenter lazily when camera turns on and AI backdrop is enabled
+  // Load MediaPipe segmenter lazily with 10s safety timeout so UI never hangs on "loading"
   useEffect(() => {
     if (!cameraActive || !aiSegmentationEnabled || currentBackdropId === 'none') return;
     if (segmenterRef.current || segStatus === 'loading' || segStatus === 'error') return;
 
     let cancelled = false;
     setSegStatus('loading');
+
+    const timeoutId = window.setTimeout(() => {
+      if (!cancelled && !segmenterRef.current) {
+        setSegStatus('error');
+      }
+    }, 10000);
+
     getSelfieSegmenter()
       .then((seg) => {
+        window.clearTimeout(timeoutId);
         if (!cancelled) {
           segmenterRef.current = seg;
           setSegStatus('ready');
         }
       })
       .catch(() => {
+        window.clearTimeout(timeoutId);
         if (!cancelled) {
           setSegStatus('error');
         }
@@ -95,6 +99,7 @@ export function SnapStep() {
 
     return () => {
       cancelled = true;
+      window.clearTimeout(timeoutId);
     };
   }, [cameraActive, aiSegmentationEnabled, currentBackdropId, segStatus]);
 
@@ -109,7 +114,6 @@ export function SnapStep() {
     setCameraActive(false);
   }, []);
 
-  // Clean up camera stream on unmount
   useEffect(() => stopCamera, [stopCamera]);
 
   const startCamera = useCallback(async () => {
@@ -138,7 +142,6 @@ export function SnapStep() {
     }
   }, [t.snap.cameraError]);
 
-  // Live render loop: draws selected backdrop + segmented (or raw) camera frame at 30-60fps
   useEffect(() => {
     let animId = 0;
     let lastVideoTime = -1;
@@ -149,8 +152,6 @@ export function SnapStep() {
       if (canvas && ctx) {
         const timeSec = nowMs / 1000;
         const backdrop = getBackdropById(currentBackdropId);
-
-        // Draw Christmas backdrop first
         backdrop.draw(ctx, CAM_W, CAM_H, timeSec);
 
         const video = videoRef.current;
@@ -186,7 +187,6 @@ export function SnapStep() {
                 ctx.drawImage(personCanvasRef.current, 0, 0, CAM_W, CAM_H);
               }
             } catch {
-              // Graceful fallback to raw camera if a segmentation frame throws
               drawRawVideo(ctx, video, mirrorCamera);
             }
           } else {
@@ -218,7 +218,6 @@ export function SnapStep() {
       if (isCapturingSequence) return;
       if (!cameraActive) {
         await startCamera();
-        // Wait briefly for camera video feed to start
         await new Promise((r) => setTimeout(r, 450));
       }
 
@@ -304,11 +303,8 @@ export function SnapStep() {
   };
 
   return (
-    <section className="grid flex-1 grid-cols-1 items-start gap-6 lg:grid-cols-12">
-      {/* Hidden video element for WebRTC capture */}
+    <section className="grid flex-1 grid-cols-1 items-start gap-7 lg:grid-cols-12">
       <video ref={videoRef} playsInline muted className="hidden" />
-
-      {/* Hidden file inputs */}
       <input
         ref={fileInputRef}
         type="file"
@@ -325,31 +321,29 @@ export function SnapStep() {
         className="hidden"
       />
 
-      {/* LEFT COLUMN: Iconic Red Festive Photobooth Cabinet */}
-      <div className="lg:col-span-8">
-        <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-b from-festive-red via-festive-redDark to-[#8b1212] p-4 shadow-festive ring-2 ring-festive-gold/40 sm:p-6">
-          {/* Decorative Twinkling Fairy Lights along top & bottom */}
+      {/* LEFT COLUMN: Velvet Burgundy Photobooth Cabinet (30% secondary, 60% pine bg, 10% gold CTA) */}
+      <div className="lg:col-span-9">
+        <div className="overflow-hidden rounded-2xl border border-festive-gold/25 bg-gradient-to-b from-festive-red via-festive-redDark to-[#510d11] p-4 shadow-festive sm:p-5">
+          {/* Warm architectural fairy lights along the booth header */}
           <div
             aria-hidden="true"
-            className="pointer-events-none mb-3 flex items-center justify-between px-2"
+            className="pointer-events-none mb-3.5 flex items-center justify-between px-3"
           >
-            {FAIRY_LIGHTS.slice(0, 14).map((i) => (
+            {FAIRY_LIGHTS.map((i) => (
               <span
                 key={i}
-                style={{ animationDelay: `${(i % 5) * 0.35}s` }}
-                className={`h-2.5 w-2.5 animate-twinkle rounded-full shadow-md ${
-                  i % 3 === 0
-                    ? 'bg-amber-200 shadow-amber-200/80'
-                    : i % 3 === 1
-                      ? 'bg-yellow-300 shadow-yellow-300/80'
-                      : 'bg-white shadow-white/80'
+                style={{ animationDelay: `${(i % 5) * 0.4}s` }}
+                className={`h-2 w-2 animate-twinkle rounded-full ${
+                  i % 2 === 0
+                    ? 'bg-amber-200 shadow-[0_0_8px_rgba(253,230,138,0.85)]'
+                    : 'bg-festive-cream/90 shadow-[0_0_6px_rgba(255,255,255,0.75)]'
                 }`}
               />
             ))}
           </div>
 
-          {/* Camera Viewport */}
-          <div className="relative mx-auto aspect-[4/3] w-full overflow-hidden rounded-2xl bg-pine-950 shadow-inner ring-4 ring-festive-gold/70">
+          {/* Camera Stage */}
+          <div className="relative mx-auto aspect-[4/3] w-full overflow-hidden rounded-xl bg-pine-950 ring-1 ring-festive-gold/45">
             <canvas
               ref={previewCanvasRef}
               width={CAM_W}
@@ -357,68 +351,64 @@ export function SnapStep() {
               className="h-full w-full object-cover"
             />
 
-            {/* White camera shutter flash */}
             {flashActive && (
               <div className="pointer-events-none absolute inset-0 bg-white/90 transition-opacity" />
             )}
 
-            {/* Big Countdown Overlay */}
             {countdown !== null && (
-              <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/15">
-                <span className="animate-bounce font-display text-8xl font-bold text-white drop-shadow-[0_6px_18px_rgba(0,0,0,0.65)] sm:text-9xl">
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/20">
+                <span className="font-display text-8xl font-bold text-white drop-shadow-[0_6px_20px_rgba(0,0,0,0.7)] sm:text-9xl">
                   {countdown}
                 </span>
               </div>
             )}
 
-            {/* Camera Off Overlay Prompt */}
+            {/* Clean quiet camera-off overlay (single primary CTA + subtle links, zero duplicate pill clutter) */}
             {!cameraActive && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-pine-950/55 p-6 text-center backdrop-blur-[2px]">
-                <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-festive-gold/20 text-festive-gold ring-1 ring-festive-gold/50">
-                  <Camera className="h-7 w-7" />
-                </div>
-                <p className="max-w-md font-display text-base font-medium text-festive-cream sm:text-lg">
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-pine-950/60 p-6 text-center backdrop-blur-[3px]">
+                <Camera className="mb-3 h-9 w-9 text-festive-gold/90" strokeWidth={1.6} />
+                <p className="max-w-md text-sm leading-relaxed text-festive-cream/95 sm:text-base">
                   {cameraError ?? t.snap.cameraOffPrompt}
                 </p>
-                <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={startCamera}
-                    className="inline-flex items-center gap-2 rounded-full bg-festive-gold px-5 py-2.5 font-display text-sm font-bold text-pine-950 shadow-glow transition hover:scale-105 hover:bg-yellow-300"
-                  >
-                    <Camera className="h-4 w-4" />
-                    {t.snap.turnOnCamera}
-                  </button>
+
+                <button
+                  type="button"
+                  onClick={startCamera}
+                  className="mt-5 inline-flex items-center gap-2 rounded-lg bg-festive-gold px-6 py-3 font-display text-sm font-bold text-pine-950 shadow-glow transition hover:bg-amber-300"
+                >
+                  <Camera className="h-4 w-4" />
+                  {t.snap.turnOnCamera}
+                </button>
+
+                <div className="mt-4 flex items-center gap-4 text-xs text-festive-cream/75">
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-2.5 font-display text-sm font-semibold text-white ring-1 ring-white/30 transition hover:bg-white/25"
+                    className="underline decoration-festive-cream/35 underline-offset-4 transition hover:text-festive-cream"
                   >
-                    <Upload className="h-4 w-4" />
                     {t.snap.uploadPhotos}
                   </button>
+                  <span className="text-festive-cream/25">·</span>
                   <button
                     type="button"
                     onClick={handleLoadDemo}
-                    className="inline-flex items-center gap-2 rounded-full bg-pine-800/90 px-4 py-2.5 font-display text-sm font-semibold text-festive-gold ring-1 ring-festive-gold/40 transition hover:bg-pine-700"
+                    className="underline decoration-festive-gold/45 underline-offset-4 transition hover:text-festive-gold"
                   >
-                    <Sparkles className="h-4 w-4" />
                     {t.snap.loadDemo}
                   </button>
                 </div>
               </div>
             )}
 
-            {/* Top Status Badges when camera is live */}
+            {/* Minimal top HUD when camera is active */}
             {cameraActive && (
-              <div className="absolute left-3 right-3 top-3 flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm">
-                  <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+              <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between bg-gradient-to-b from-black/55 to-transparent px-4 py-3 text-xs text-festive-cream">
+                <span className="flex items-center gap-2 font-medium">
+                  <span className="h-2 w-2 rounded-full bg-emerald-400" />
                   {t.snap.photoSlot} {selectedSlot + 1} / 4
                 </span>
                 {aiSegmentationEnabled && currentBackdropId !== 'none' && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1 text-xs font-medium text-festive-gold backdrop-blur-sm">
-                    <Wand2 className="h-3.5 w-3.5" />
+                  <span className="text-festive-cream/85">
                     {segStatus === 'loading'
                       ? t.snap.aiLoading
                       : segStatus === 'ready'
@@ -430,97 +420,111 @@ export function SnapStep() {
             )}
           </div>
 
-          {/* Primary Camera Controls Bar */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5">
+          {/* Architectural Camera Controls Bar (clean rectangular buttons + real toggle switches) */}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={cameraActive ? stopCamera : startCamera}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400/95 px-3.5 py-2 font-display text-xs font-bold text-pine-950 shadow transition hover:bg-amber-300 sm:text-sm"
-              >
-                {cameraActive ? <CameraOff className="h-4 w-4" /> : <Camera className="h-4 w-4" />}
-                {cameraActive ? t.snap.turnOffCamera : t.snap.turnOnCamera}
-              </button>
-
-              <button
-                type="button"
-                disabled={isCapturingSequence}
-                onClick={() => runCountdownAndSnap([0, 1, 2, 3])}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 font-display text-xs font-bold text-festive-redDark shadow transition hover:scale-[1.02] hover:bg-festive-cream disabled:opacity-60 sm:text-sm"
-              >
-                <Sparkles className="h-4 w-4" />
-                {isCapturingSequence ? t.snap.takingPhotos : t.snap.take4Photos}
-              </button>
-
               {cameraActive && (
-                <button
-                  type="button"
-                  disabled={isCapturingSequence}
-                  onClick={() => runCountdownAndSnap([selectedSlot])}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-pine-950/45 px-3.5 py-2 font-display text-xs font-semibold text-white ring-1 ring-white/25 transition hover:bg-pine-950/65 disabled:opacity-50 sm:text-sm"
-                >
-                  {t.snap.takeSinglePhoto} ({selectedSlot + 1})
-                </button>
+                <>
+                  <button
+                    type="button"
+                    disabled={isCapturingSequence}
+                    onClick={() => runCountdownAndSnap([0, 1, 2, 3])}
+                    className="inline-flex items-center gap-2 rounded-lg bg-festive-gold px-4 py-2.5 font-display text-sm font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 disabled:opacity-55"
+                  >
+                    <Sparkles className="h-4 w-4" />
+                    {isCapturingSequence ? t.snap.takingPhotos : t.snap.take4Photos}
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={isCapturingSequence}
+                    onClick={() => runCountdownAndSnap([selectedSlot])}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-festive-cream/25 bg-black/20 px-3.5 py-2.5 text-xs font-semibold text-festive-cream transition hover:bg-black/35 disabled:opacity-50 sm:text-sm"
+                  >
+                    {t.snap.takeSinglePhoto} ({selectedSlot + 1})
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={stopCamera}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-festive-cream/75 transition hover:text-white"
+                  >
+                    <CameraOff className="h-3.5 w-3.5" />
+                    {t.snap.turnOffCamera}
+                  </button>
+                </>
               )}
 
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-black/25 px-3.5 py-2 font-display text-xs font-semibold text-white ring-1 ring-white/25 transition hover:bg-black/35 sm:text-sm"
-              >
-                <Upload className="h-4 w-4" />
-                {t.snap.uploadPhotos}
-              </button>
+              {!cameraActive && (
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex items-center gap-2 rounded-lg border border-festive-cream/25 bg-black/20 px-4 py-2 text-xs font-semibold text-festive-cream transition hover:bg-black/35 sm:text-sm"
+                >
+                  <Upload className="h-4 w-4" />
+                  {t.snap.uploadPhotos}
+                </button>
+              )}
             </div>
 
-            {/* Camera utility toggles */}
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setAiSegmentationEnabled(!aiSegmentationEnabled)}
-                aria-pressed={aiSegmentationEnabled}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
-                  aiSegmentationEnabled
-                    ? 'bg-emerald-500/30 text-emerald-100 ring-1 ring-emerald-300/60'
-                    : 'bg-black/25 text-white/75 ring-1 ring-white/15'
-                }`}
-              >
-                <Wand2 className="h-3.5 w-3.5" />
-                {t.snap.aiBgToggle}
-              </button>
+            {/* Real tactile switches instead of capsule chips */}
+            <div className="flex items-center gap-5 text-xs font-medium text-festive-cream/90">
+              <label className="flex cursor-pointer items-center gap-2">
+                <span>{t.snap.aiBgToggle}</span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={aiSegmentationEnabled}
+                  onClick={() => setAiSegmentationEnabled(!aiSegmentationEnabled)}
+                  className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
+                    aiSegmentationEnabled ? 'bg-festive-gold' : 'bg-black/40'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-3.5 w-3.5 transform rounded-full bg-pine-950 transition-transform ${
+                      aiSegmentationEnabled ? 'translate-x-4' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </label>
 
-              <button
-                type="button"
-                onClick={() => setMirrorCamera(!mirrorCamera)}
-                aria-pressed={mirrorCamera}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
-                  mirrorCamera
-                    ? 'bg-white/20 text-white ring-1 ring-white/40'
-                    : 'bg-black/25 text-white/70 ring-1 ring-white/15'
-                }`}
-              >
-                <FlipHorizontal2 className="h-3.5 w-3.5" />
-                {t.snap.mirrorToggle}
-              </button>
+              <label className="flex cursor-pointer items-center gap-2">
+                <span>{t.snap.mirrorToggle}</span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={mirrorCamera}
+                  onClick={() => setMirrorCamera(!mirrorCamera)}
+                  className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
+                    mirrorCamera ? 'bg-festive-gold' : 'bg-black/40'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-3.5 w-3.5 transform rounded-full bg-pine-950 transition-transform ${
+                      mirrorCamera ? 'translate-x-4' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </label>
             </div>
           </div>
 
-          {/* Backdrop Selector Row */}
-          <div className="mt-4 rounded-2xl bg-black/20 p-3.5 ring-1 ring-white/15">
-            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-              <span className="font-display text-sm font-semibold text-festive-cream">
+          {/* Backdrop Selector Row (clean gallery strip) */}
+          <div className="mt-4">
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-festive-cream/80">
                 {t.snap.backdropFor} {selectedSlot + 1}
               </span>
               <button
                 type="button"
                 onClick={() => setAllBackdrops(currentBackdropId)}
-                className="rounded-full bg-white/15 px-3 py-1 font-display text-xs font-semibold text-festive-gold ring-1 ring-festive-gold/40 transition hover:bg-white/25"
+                className="text-xs font-medium text-festive-gold underline decoration-festive-gold/40 underline-offset-4 transition hover:text-amber-200"
               >
                 {t.snap.useForAll}
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+            <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
               {BACKDROPS.map((bd) => {
                 const active = bd.id === currentBackdropId;
                 return (
@@ -528,17 +532,21 @@ export function SnapStep() {
                     key={bd.id}
                     type="button"
                     onClick={() => setSlotBackdrop(selectedSlot, bd.id)}
-                    className={`group flex flex-col items-center gap-1 rounded-xl p-1.5 transition ${
-                      active
-                        ? 'bg-white/20 ring-2 ring-festive-gold'
-                        : 'bg-black/15 hover:bg-white/10'
-                    }`}
+                    className="group flex flex-col items-start gap-1.5 text-left focus:outline-none"
                   >
                     <div
-                      className="h-10 w-full rounded-lg shadow-inner ring-1 ring-black/20"
+                      className={`h-11 w-full rounded-lg transition-all ${
+                        active
+                          ? 'ring-2 ring-festive-gold ring-offset-2 ring-offset-festive-redDark'
+                          : 'opacity-80 ring-1 ring-white/15 group-hover:opacity-100'
+                      }`}
                       style={{ background: bd.previewGradient }}
                     />
-                    <span className="w-full truncate text-center text-[11px] font-medium text-festive-cream">
+                    <span
+                      className={`w-full truncate text-[11px] font-medium ${
+                        active ? 'text-festive-gold' : 'text-festive-cream/75'
+                      }`}
+                    >
                       {lang === 'es' ? bd.nameEs : bd.nameEn}
                     </span>
                   </button>
@@ -549,30 +557,18 @@ export function SnapStep() {
         </div>
       </div>
 
-      {/* RIGHT COLUMN: Your 4-Photo Strip Sidebar */}
-      <aside className="lg:col-span-4">
-        <div className="glass-panel rounded-3xl p-5 shadow-festive">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h2 className="font-festive text-2xl text-festive-cream">{t.snap.title}</h2>
-              <p className="mt-1 text-xs leading-relaxed text-festive-cream/75">
-                {t.snap.subtitle}
-              </p>
-            </div>
-            {filledCount === 0 && (
-              <button
-                type="button"
-                onClick={handleLoadDemo}
-                className="shrink-0 rounded-full bg-festive-gold/15 px-3 py-1.5 font-display text-xs font-semibold text-festive-gold ring-1 ring-festive-gold/40 transition hover:bg-festive-gold/25"
-              >
-                <Images className="mr-1 inline h-3.5 w-3.5" />
-                Demo
-              </button>
-            )}
+      {/* RIGHT COLUMN: Proportional Vertical Photo Strip (keeps exact 4:3 aspect without stretching!) */}
+      <aside className="lg:col-span-3">
+        <div className="studio-surface mx-auto max-w-[300px] rounded-2xl p-4 lg:max-w-none">
+          <div className="border-b border-festive-cream/10 pb-3">
+            <h2 className="font-festive text-2xl text-festive-cream">{t.snap.title}</h2>
+            <p className="mt-1 text-xs leading-relaxed text-festive-cream/65">
+              {t.snap.subtitle}
+            </p>
           </div>
 
-          {/* 4 Vertical Strip Slots */}
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-1">
+          {/* 4 Photo Slots preserving true 4:3 portrait proportion */}
+          <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-1">
             {[0, 1, 2, 3].map((idx) => {
               const photo = photos[idx];
               const isSelected = selectedSlot === idx;
@@ -585,11 +581,11 @@ export function SnapStep() {
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') setSelectedSlot(idx);
                   }}
-                  className={`group relative aspect-[4/3] w-full cursor-pointer overflow-hidden rounded-2xl border-2 transition-all ${
+                  className={`group relative aspect-[4/3] w-full cursor-pointer overflow-hidden rounded-lg border transition-all ${
                     isSelected
-                      ? 'border-festive-gold shadow-glow'
-                      : 'border-white/15 hover:border-white/40'
-                  } ${photo ? 'bg-pine-950' : 'bg-pine-800/70'}`}
+                      ? 'border-festive-gold ring-1 ring-festive-gold/50'
+                      : 'border-festive-cream/15 hover:border-festive-cream/35'
+                  } ${photo ? 'bg-pine-950' : 'bg-pine-950/55'}`}
                 >
                   {photo ? (
                     <>
@@ -598,9 +594,9 @@ export function SnapStep() {
                         alt={`${t.snap.photoSlot} ${idx + 1}`}
                         className="h-full w-full object-cover"
                       />
-                      <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/80 via-black/40 to-transparent px-2.5 pb-2 pt-5 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100">
-                        <span className="font-display text-xs font-bold text-white">
-                          #{idx + 1}
+                      <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/80 via-black/35 to-transparent px-2 pb-1.5 pt-5 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100">
+                        <span className="font-mono text-[11px] font-semibold text-white">
+                          0{idx + 1}
                         </span>
                         <div className="flex items-center gap-1">
                           {cameraActive && (
@@ -611,9 +607,9 @@ export function SnapStep() {
                                 e.stopPropagation();
                                 runCountdownAndSnap([idx]);
                               }}
-                              className="rounded-lg bg-white/20 p-1.5 text-white backdrop-blur-sm hover:bg-festive-gold hover:text-pine-950"
+                              className="rounded bg-black/50 p-1 text-white hover:bg-festive-gold hover:text-pine-950"
                             >
-                              <RefreshCw className="h-3.5 w-3.5" />
+                              <RefreshCw className="h-3 w-3" />
                             </button>
                           )}
                           <button
@@ -624,9 +620,9 @@ export function SnapStep() {
                               setUploadTargetSlot(idx);
                               slotFileInputRef.current?.click();
                             }}
-                            className="rounded-lg bg-white/20 p-1.5 text-white backdrop-blur-sm hover:bg-white hover:text-pine-950"
+                            className="rounded bg-black/50 p-1 text-white hover:bg-white hover:text-pine-950"
                           >
-                            <Upload className="h-3.5 w-3.5" />
+                            <Upload className="h-3 w-3" />
                           </button>
                           <button
                             type="button"
@@ -635,19 +631,19 @@ export function SnapStep() {
                               e.stopPropagation();
                               setPhoto(idx, null);
                             }}
-                            className="rounded-lg bg-red-500/70 p-1.5 text-white backdrop-blur-sm hover:bg-red-500"
+                            className="rounded bg-black/50 p-1 text-white hover:bg-red-600"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="h-3 w-3" />
                           </button>
                         </div>
                       </div>
                     </>
                   ) : (
-                    <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-festive-cream/70">
-                      <span className="font-display text-sm font-semibold">
-                        {t.snap.photoSlot} {idx + 1}
+                    <div className="flex h-full w-full flex-col items-center justify-center gap-0.5 text-festive-cream/65">
+                      <span className="font-mono text-[11px] text-festive-gold/70">
+                        0{idx + 1}
                       </span>
-                      <span className="text-[11px] text-festive-gold/80">
+                      <span className="text-xs font-medium text-festive-cream/85">
                         {lang === 'es'
                           ? getBackdropById(backdrops[idx]).nameEs
                           : getBackdropById(backdrops[idx]).nameEn}
@@ -659,25 +655,38 @@ export function SnapStep() {
             })}
           </div>
 
-          {/* Ready Banner & Next Step CTA */}
-          <div className="mt-5 space-y-2.5">
-            {filledCount === 4 ? (
-              <div className="flex items-center gap-2 rounded-xl bg-emerald-500/20 px-3 py-2 text-xs font-semibold text-emerald-100 ring-1 ring-emerald-400/40">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-300" />
-                <span>{t.snap.readyBanner}</span>
-              </div>
-            ) : (
-              <p className="text-center text-xs text-festive-cream/65">{t.snap.skipHint}</p>
-            )}
+          {/* Clean status & primary CTA (no generic alert boxes) */}
+          <div className="mt-4 space-y-2.5 border-t border-festive-cream/10 pt-3.5">
+            <p className="flex items-center justify-between text-xs text-festive-cream/65">
+              <span>
+                {filledCount === 4 ? (
+                  <span className="inline-flex items-center gap-1 text-emerald-300">
+                    <Check className="h-3.5 w-3.5" />
+                    {t.snap.readyBanner}
+                  </span>
+                ) : (
+                  `${filledCount} / 4`
+                )}
+              </span>
+              {filledCount === 0 && (
+                <button
+                  type="button"
+                  onClick={handleLoadDemo}
+                  className="text-festive-gold underline decoration-festive-gold/40 underline-offset-4 hover:text-amber-200"
+                >
+                  {t.snap.loadDemo}
+                </button>
+              )}
+            </p>
 
             <button
               type="button"
               disabled={filledCount === 0}
               onClick={() => setActiveStep('decorate')}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-festive-gold px-5 py-3.5 font-display text-base font-bold text-pine-950 shadow-glow transition hover:scale-[1.01] hover:bg-yellow-300 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:scale-100"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-festive-gold px-4 py-3 font-display text-sm font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-35"
             >
               <span>{t.common.nextDecorate}</span>
-              <ArrowRight className="h-5 w-5" />
+              <ArrowRight className="h-4 w-4" />
             </button>
           </div>
         </div>

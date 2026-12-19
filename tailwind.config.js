@@ -5,20 +5,21 @@ export default {
     extend: {
       colors: {
         pine: {
-          950: '#0b2b1d',
-          900: '#13422c',
-          800: '#1b573b',
-          700: '#236c49',
-          600: '#2f825a',
-          500: '#3f996d',
+          950: '#081d14',
+          900: '#0d291d',
+          850: '#103122',
+          800: '#143c2a',
+          700: '#1d5039',
+          600: '#27674a',
+          500: '#35805e',
         },
         festive: {
-          gold: '#facc15',
-          goldDark: '#eab308',
-          red: '#dc2626',
-          redDark: '#b91c1c',
-          cream: '#fefce8',
-          navy: '#172554',
+          gold: '#ecc44d',
+          goldDark: '#d4a72c',
+          red: '#8f1d23',
+          redDark: '#6b1217',
+          cream: '#f7f3e3',
+          navy: '#152245',
         },
       },
       fontFamily: {
@@ -27,22 +28,17 @@ export default {
         sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
-        festive: '0 12px 32px -8px rgba(7, 25, 16, 0.55)',
-        glow: '0 0 20px rgba(250, 204, 21, 0.35)',
+        festive: '0 20px 44px -16px rgba(3, 14, 9, 0.72)',
+        glow: '0 6px 24px -6px rgba(236, 196, 77, 0.35)',
       },
       keyframes: {
         twinkle: {
-          '0%, 100%': { opacity: '1', transform: 'scale(1)' },
-          '50%': { opacity: '0.45', transform: 'scale(0.85)' },
-        },
-        float: {
-          '0%, 100%': { transform: 'translateY(0px)' },
-          '50%': { transform: 'translateY(-6px)' },
+          '0%, 100%': { opacity: '0.95', transform: 'scale(1)' },
+          '50%': { opacity: '0.45', transform: 'scale(0.88)' },
         },
       },
       animation: {
-        twinkle: 'twinkle 1.8s ease-in-out infinite',
-        float: 'float 3.5s ease-in-out infinite',
+        twinkle: 'twinkle 2.2s ease-in-out infinite',
       },
     },
   },

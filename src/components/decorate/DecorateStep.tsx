@@ -11,7 +11,6 @@ import {
   Paintbrush,
   Sticker as StickerIcon,
   Crown,
-  Sparkles,
   RotateCw,
   Scaling,
 } from 'lucide-react';
@@ -251,26 +250,25 @@ export function DecorateStep() {
       {/* LEFT WORKSPACE: Interactive Photo Strip Canvas */}
       <div className="flex flex-col items-center lg:col-span-6 xl:col-span-7">
         {!hasAnyPhoto && (
-          <div className="mb-4 flex w-full max-w-lg flex-wrap items-center justify-between gap-3 rounded-2xl bg-amber-400/15 px-4 py-3 text-xs text-festive-cream ring-1 ring-festive-gold/40">
-            <div>
-              <p className="font-display text-sm font-bold text-festive-gold">
-                {t.decorate.emptyStripTitle}
-              </p>
-              <p className="text-festive-cream/80">{t.decorate.emptyStripDesc}</p>
-            </div>
-            <div className="flex gap-2">
+          <div className="mb-4 flex w-full items-center justify-between gap-4 border-b border-festive-cream/15 pb-3 text-xs text-festive-cream/75">
+            <span>
+              <strong className="font-semibold text-festive-cream">
+                {t.decorate.emptyStripTitle}.
+              </strong>{' '}
+              {t.decorate.emptyStripDesc}
+            </span>
+            <div className="flex shrink-0 items-center gap-4">
               <button
                 type="button"
                 onClick={() => setAllPhotos(generateDemoPhotos(backdrops))}
-                className="inline-flex items-center gap-1 rounded-full bg-festive-gold px-3 py-1.5 font-display text-xs font-bold text-pine-950 hover:bg-yellow-300"
+                className="font-semibold text-festive-gold underline decoration-festive-gold/40 underline-offset-4 hover:text-amber-200"
               >
-                <Sparkles className="h-3.5 w-3.5" />
                 {t.snap.loadDemo}
               </button>
               <button
                 type="button"
                 onClick={() => setActiveStep('snap')}
-                className="rounded-full bg-white/15 px-3 py-1.5 font-display text-xs font-semibold text-white hover:bg-white/25"
+                className="text-festive-cream/80 underline decoration-festive-cream/30 underline-offset-4 hover:text-white"
               >
                 {t.steps.snap}
               </button>
@@ -278,7 +276,7 @@ export function DecorateStep() {
           </div>
         )}
 
-        <div className="relative flex w-full flex-col items-center justify-center rounded-3xl bg-pine-950/55 p-4 shadow-festive ring-1 ring-white/10 sm:p-6">
+        <div className="relative flex w-full flex-col items-center justify-center rounded-2xl border border-festive-cream/10 bg-pine-950/55 p-4 shadow-festive sm:p-6">
           {/* Interactive Canvas Container */}
           <div className="flex max-h-[68vh] w-full items-start justify-center overflow-auto py-2">
             <div
@@ -318,24 +316,24 @@ export function DecorateStep() {
             </div>
           </div>
 
-          {/* Zoom Toolbar (matching Image 1 bottom bar) */}
-          <div className="mt-4 inline-flex items-center gap-1 rounded-full bg-pine-900/90 px-2.5 py-1.5 text-xs font-semibold text-festive-cream ring-1 ring-white/15">
+          {/* Clean editorial zoom toolbar */}
+          <div className="mt-4 inline-flex items-center gap-1 rounded-lg border border-festive-cream/15 bg-pine-900/90 px-2 py-1 text-xs font-medium text-festive-cream">
             <button
               type="button"
               onClick={() => setZoom((z) => Math.max(0.7, Number((z - 0.15).toFixed(2))))}
               aria-label="Zoom out"
-              className="rounded-full p-1.5 hover:bg-white/10"
+              className="rounded p-1.5 hover:bg-white/10"
             >
               <ZoomOut className="h-3.5 w-3.5" />
             </button>
-            <span className="min-w-[3.2rem] text-center font-display">
+            <span className="min-w-[3.2rem] text-center font-mono text-[11px]">
               {Math.round(zoom * 100)}%
             </span>
             <button
               type="button"
               onClick={() => setZoom((z) => Math.min(1.6, Number((z + 0.15).toFixed(2))))}
               aria-label="Zoom in"
-              className="rounded-full p-1.5 hover:bg-white/10"
+              className="rounded p-1.5 hover:bg-white/10"
             >
               <ZoomIn className="h-3.5 w-3.5" />
             </button>
@@ -343,7 +341,7 @@ export function DecorateStep() {
             <button
               type="button"
               onClick={() => setZoom(1)}
-              className="inline-flex items-center gap-1 rounded-full px-2 py-1 hover:bg-white/10"
+              className="inline-flex items-center gap-1 rounded px-2 py-1 hover:bg-white/10"
             >
               <Maximize2 className="h-3 w-3" />
               {t.decorate.zoomFit}
@@ -354,9 +352,9 @@ export function DecorateStep() {
 
       {/* RIGHT STUDIO PANEL: Brushes, Stickers, Cut-outs, Caption & Frame */}
       <aside className="lg:col-span-6 xl:col-span-5">
-        <div className="glass-panel rounded-3xl p-4 shadow-festive sm:p-5">
-          {/* Sub-tabs: Draw / Stickers / Cut-out */}
-          <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-pine-950/60 p-1.5 ring-1 ring-white/10">
+        <div className="studio-surface rounded-2xl p-4 sm:p-5">
+          {/* Editorial underline tabs (Draw / Stickers / Cut-out) */}
+          <div className="grid grid-cols-3 border-b border-festive-cream/10">
             {[
               { id: 'draw' as const, icon: Paintbrush, label: t.decorate.tabs.draw },
               { id: 'stickers' as const, icon: StickerIcon, label: t.decorate.tabs.stickers },
@@ -368,14 +366,17 @@ export function DecorateStep() {
                   key={id}
                   type="button"
                   onClick={() => setTab(id)}
-                  className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 font-display text-xs font-bold transition sm:text-sm ${
+                  className={`relative flex items-center justify-center gap-1.5 pb-3 pt-1 text-xs font-semibold transition sm:text-sm ${
                     active
-                      ? 'bg-festive-gold text-pine-950 shadow'
-                      : 'text-festive-cream/80 hover:bg-white/10 hover:text-white'
+                      ? 'text-festive-gold'
+                      : 'text-festive-cream/60 hover:text-festive-cream'
                   }`}
                 >
                   <Icon className="h-4 w-4" />
                   <span>{label}</span>
+                  {active && (
+                    <span className="absolute inset-x-3 bottom-0 h-[2px] bg-festive-gold" />
+                  )}
                 </button>
               );
             })}
@@ -612,7 +613,7 @@ export function DecorateStep() {
               <button
                 type="button"
                 onClick={tab === 'draw' ? clearStrokes : clearStickers}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-pine-950/60 px-3 py-2.5 font-display text-xs font-semibold text-festive-cream/90 ring-1 ring-white/15 transition hover:bg-red-500/25 hover:text-white"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-festive-cream/15 bg-pine-950/50 px-3 py-2.5 text-xs font-semibold text-festive-cream/85 transition hover:border-red-400/40 hover:text-white"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 {tab === 'draw' ? t.decorate.clearDrawing : t.decorate.clearStickers}
@@ -622,7 +623,7 @@ export function DecorateStep() {
                 type="button"
                 disabled={isSaving}
                 onClick={handleSavePng}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-festive-gold/20 px-3 py-2.5 font-display text-xs font-bold text-festive-gold ring-1 ring-festive-gold/50 transition hover:bg-festive-gold/30 disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-festive-gold/35 bg-pine-950/50 px-3 py-2.5 text-xs font-semibold text-festive-gold transition hover:bg-festive-gold/10 disabled:opacity-50"
               >
                 <Download className="h-3.5 w-3.5" />
                 {t.decorate.savePng}
@@ -633,10 +634,10 @@ export function DecorateStep() {
             <button
               type="button"
               onClick={() => setActiveStep('snowglobe')}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-festive-gold px-5 py-3.5 font-display text-base font-bold text-pine-950 shadow-glow transition hover:scale-[1.01] hover:bg-yellow-300"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-festive-gold px-5 py-3.5 font-display text-sm font-bold text-pine-950 shadow-glow transition hover:bg-amber-300"
             >
               <span>{t.common.nextGlobe}</span>
-              <ArrowRight className="h-5 w-5" />
+              <ArrowRight className="h-4 w-4" />
             </button>
           </div>
         </div>

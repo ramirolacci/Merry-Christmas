@@ -10,37 +10,39 @@
   }
 
   body {
-    background: radial-gradient(circle at 50% 0%, #1d5d3f 0%, #13422c 55%, #0c2c1d 100%);
+    background:
+      radial-gradient(ellipse 80% 55% at 50% 0%, #153c2a 0%, #0d291d 55%, #081d14 100%);
+    color: #f7f3e3;
     font-family: 'DM Sans', system-ui, sans-serif;
     overflow-x: hidden;
   }
 }
 
-/* Custom festive scrollbars */
+/* Subtle custom scrollbars */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(11, 43, 29, 0.45);
+  background: rgba(8, 29, 20, 0.55);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(250, 204, 21, 0.35);
-  border-radius: 9999px;
+  background: rgba(236, 196, 77, 0.28);
+  border-radius: 6px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(250, 204, 21, 0.65);
+  background: rgba(236, 196, 77, 0.52);
 }
 
-/* Custom range slider */
+/* Refined editorial range slider */
 input[type='range'].festive-slider {
   -webkit-appearance: none;
   appearance: none;
-  background: rgba(254, 252, 232, 0.22);
-  height: 6px;
+  background: rgba(247, 243, 227, 0.18);
+  height: 4px;
   border-radius: 9999px;
   outline: none;
 }
@@ -48,13 +50,13 @@ input[type='range'].festive-slider {
 input[type='range'].festive-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 18px;
-  height: 18px;
+  width: 15px;
+  height: 15px;
   border-radius: 9999px;
-  background: #facc15;
-  border: 2px solid #0b2b1d;
+  background: #ecc44d;
+  border: 2px solid #081d14;
   cursor: pointer;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
   transition: transform 0.15s ease;
 }
 
@@ -68,13 +70,18 @@ input[type='range'].festive-slider::-webkit-slider-thumb:hover {
     -45deg,
     #ffffff,
     #ffffff 7px,
-    #dc2626 7px,
-    #dc2626 14px
+    #b91c1c 7px,
+    #b91c1c 14px
   );
 }
 
-.glass-panel {
-  background: rgba(27, 87, 59, 0.72);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(254, 252, 232, 0.14);
+/* Architectural matte studio surface (replaces generic glassmorphism pills) */
+.studio-surface {
+  background: linear-gradient(180deg, rgba(16, 49, 34, 0.94) 0%, rgba(11, 34, 24, 0.96) 100%);
+  border: 1px solid rgba(247, 243, 227, 0.11);
+  box-shadow: 0 20px 44px -16px rgba(3, 14, 9, 0.72);
+}
+
+.studio-hairline {
+  border-color: rgba(247, 243, 227, 0.11);
 }

@@ -103,7 +103,7 @@ export function Print3DStep() {
     <section className="grid flex-1 grid-cols-1 items-start gap-6 lg:grid-cols-12">
       {/* LEFT: Live 3D Print & Model Inspection Preview + Specs */}
       <div className="space-y-5 lg:col-span-5">
-        <div className="overflow-hidden rounded-[2rem] bg-gradient-to-b from-pine-800/80 via-pine-900/90 to-pine-950 shadow-festive ring-1 ring-white/15">
+        <div className="overflow-hidden rounded-2xl border border-festive-cream/10 bg-gradient-to-b from-pine-850/90 via-pine-900/95 to-pine-950 shadow-festive">
           <div ref={canvasContainerRef} className="h-[360px] w-full sm:h-[420px]">
             <Canvas
               shadows
@@ -117,7 +117,7 @@ export function Print3DStep() {
         </div>
 
         {/* Live Specs Card */}
-        <div className="glass-panel rounded-3xl p-5 shadow-festive">
+        <div className="studio-surface rounded-2xl p-5">
           <h3 className="font-display text-sm font-bold uppercase tracking-wider text-festive-gold">
             {t.print3d.specsTitle}
           </h3>
@@ -150,7 +150,7 @@ export function Print3DStep() {
 
       {/* RIGHT: 3D Export Hub, 3D Printing Guide & Viral Share */}
       <div className="space-y-5 lg:col-span-7">
-        <div className="glass-panel rounded-3xl p-5 shadow-festive sm:p-6">
+        <div className="studio-surface rounded-2xl p-5 sm:p-6">
           <h2 className="font-festive text-3xl text-festive-cream">{t.print3d.title}</h2>
           <p className="mt-1 text-sm text-festive-cream/80">{t.print3d.subtitle}</p>
 
@@ -225,7 +225,7 @@ export function Print3DStep() {
         </div>
 
         {/* 3D Printing Practical Guide */}
-        <div className="glass-panel rounded-3xl p-5 shadow-festive">
+        <div className="studio-surface rounded-2xl p-5">
           <h3 className="flex items-center gap-2 font-display text-base font-bold text-festive-gold">
             <Printer className="h-4 w-4" />
             {t.print3d.printTipsTitle}
@@ -241,14 +241,14 @@ export function Print3DStep() {
         </div>
 
         {/* Viral Share & Marketing Card */}
-        <div className="rounded-3xl bg-gradient-to-r from-festive-redDark/90 via-festive-red/85 to-amber-600/80 p-5 shadow-festive ring-1 ring-festive-gold/40">
+        <div className="rounded-2xl border border-festive-gold/25 bg-gradient-to-r from-festive-redDark via-festive-red to-[#7a181e] p-5 shadow-festive">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
-              <h3 className="flex items-center gap-2 font-display text-lg font-bold text-white">
+              <h3 className="flex items-center gap-2 font-display text-lg font-bold text-festive-cream">
                 <Sparkles className="h-5 w-5 text-festive-gold" />
                 {t.print3d.shareTitle}
               </h3>
-              <p className="mt-1 text-xs text-festive-cream/90 sm:text-sm">
+              <p className="mt-1 text-xs text-festive-cream/85 sm:text-sm">
                 {t.print3d.shareDesc}
               </p>
             </div>
@@ -256,7 +256,7 @@ export function Print3DStep() {
             <button
               type="button"
               onClick={handleCopyLink}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-festive-gold px-5 py-2.5 font-display text-sm font-bold text-pine-950 shadow-glow transition hover:scale-105 hover:bg-yellow-300"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-festive-gold px-5 py-2.5 font-display text-sm font-bold text-pine-950 shadow-glow transition hover:bg-amber-300"
             >
               {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
               {copied ? t.print3d.copied : t.print3d.copyLink}

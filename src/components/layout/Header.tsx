@@ -1,12 +1,11 @@
-import { Camera, Sparkles, Globe, Box, Languages } from 'lucide-react';
 import { useBoothStore, type AppStep } from '../../store/useBoothStore';
 import { useTranslation } from '../../i18n/useTranslation';
 
-const STEP_ITEMS: { id: AppStep; icon: typeof Camera }[] = [
-  { id: 'snap', icon: Camera },
-  { id: 'decorate', icon: Sparkles },
-  { id: 'snowglobe', icon: Globe },
-  { id: 'print3d', icon: Box },
+const STEP_ITEMS: { id: AppStep; num: string }[] = [
+  { id: 'snap', num: '01' },
+  { id: 'decorate', num: '02' },
+  { id: 'snowglobe', num: '03' },
+  { id: 'print3d', num: '04' },
 ];
 
 export function Header() {
@@ -16,34 +15,110 @@ export function Header() {
   const { lang, setLanguage, t } = useTranslation();
 
   return (
-    <header className="relative z-20 mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
-      {/* Brand */}
-      <button
-        type="button"
-        onClick={() => setActiveStep('snap')}
-        className="group flex items-center gap-2.5 text-left focus:outline-none"
-      >
-        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-pine-800/90 shadow-md ring-2 ring-festive-gold/50 transition-transform group-hover:scale-105">
-          <span className="text-xl" role="img" aria-label="Snow globe">
-            ❄️
-          </span>
-        </div>
-        <div>
-          <h1 className="font-festive text-2xl leading-none tracking-wide text-festive-cream drop-shadow sm:text-3xl">
-            {t.brand}
-          </h1>
-          <p className="text-[11px] font-medium uppercase tracking-widest text-festive-gold/90">
-            {t.tagline}
-          </p>
-        </div>
-      </button>
+    <header className="sticky top-0 z-30 w-full border-b border-festive-cream/10 bg-pine-950/90 backdrop-blur-md">
+      <div className="mx-auto flex h-16 w-full max-w-[1380px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        {/* Bespoke Brand Identity */}
+        <button
+          type="button"
+          onClick={() => setActiveStep('snap')}
+          className="group flex items-center gap-3 text-left focus:outline-none"
+        >
+          <img
+            src="/logo-merry-globe.png"
+            alt="Merry Globe"
+            className="h-10 w-10 rounded-lg object-cover ring-1 ring-festive-gold/35 transition-transform duration-200 group-hover:scale-105"
+          />
+          <div className="leading-none">
+            <span className="block font-festive text-2xl tracking-wide text-festive-cream">
+              {t.brand}
+            </span>
+            <span className="mt-1 block text-[10px] font-medium uppercase tracking-[0.22em] text-festive-gold/75">
+              {t.tagline}
+            </span>
+          </div>
+        </button>
 
-      {/* Navigation Pill Stepper */}
+        {/* Editorial Top Navigation Links (no generic floating pill capsule) */}
+        <nav
+          aria-label="Workflow steps"
+          className="hidden h-full items-center gap-1 md:flex lg:gap-2"
+        >
+          {STEP_ITEMS.map(({ id, num }) => {
+            const isActive = activeStep === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setActiveStep(id)}
+                aria-current={isActive ? 'step' : undefined}
+                className={`relative flex h-full items-center gap-2 px-3.5 text-sm font-medium transition-colors lg:px-4 ${
+                  isActive
+                    ? 'text-festive-cream'
+                    : 'text-festive-cream/60 hover:text-festive-cream/95'
+                }`}
+              >
+                <span
+                  className={`font-mono text-[11px] tracking-wider ${
+                    isActive ? 'text-festive-gold' : 'text-festive-cream/35'
+                  }`}
+                >
+                  {num}
+                </span>
+                <span>{t.steps[id]}</span>
+                {id === 'snap' && photoCount > 0 && (
+                  <span className="text-[11px] font-semibold text-festive-gold/90">
+                    ({photoCount}/4)
+                  </span>
+                )}
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-2 bottom-0 h-[2px] bg-festive-gold"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Minimal Typographic Language Switcher (ES | EN) */}
+        <div
+          role="group"
+          aria-label="Language"
+          className="flex items-center gap-1 text-xs font-semibold tracking-wider"
+        >
+          <button
+            type="button"
+            onClick={() => setLanguage('es')}
+            className={`px-2 py-1 transition-colors ${
+              lang === 'es'
+                ? 'border-b border-festive-gold text-festive-gold'
+                : 'text-festive-cream/50 hover:text-festive-cream'
+            }`}
+          >
+            ES
+          </button>
+          <span className="text-festive-cream/20">/</span>
+          <button
+            type="button"
+            onClick={() => setLanguage('en')}
+            className={`px-2 py-1 transition-colors ${
+              lang === 'en'
+                ? 'border-b border-festive-gold text-festive-gold'
+                : 'text-festive-cream/50 hover:text-festive-cream'
+            }`}
+          >
+            EN
+          </button>
+        </div>
+      </div>
+
+      {/* Compact secondary nav row for narrow screens */}
       <nav
-        aria-label="Workflow steps"
-        className="order-3 flex w-full items-center justify-center gap-1 rounded-full bg-pine-950/65 p-1.5 shadow-inner ring-1 ring-white/10 sm:order-2 sm:w-auto sm:gap-1.5"
+        aria-label="Mobile workflow steps"
+        className="flex items-center justify-around border-t border-festive-cream/10 px-2 md:hidden"
       >
-        {STEP_ITEMS.map(({ id, icon: Icon }) => {
+        {STEP_ITEMS.map(({ id }) => {
           const isActive = activeStep === id;
           return (
             <button
@@ -51,40 +126,18 @@ export function Header() {
               type="button"
               onClick={() => setActiveStep(id)}
               aria-current={isActive ? 'step' : undefined}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-2 font-display text-xs font-semibold transition-all sm:flex-none sm:px-4 sm:text-sm ${
-                isActive
-                  ? 'bg-festive-gold text-pine-950 shadow-glow'
-                  : 'text-festive-cream/85 hover:bg-white/10 hover:text-white'
+              className={`relative py-2.5 text-xs font-semibold transition-colors ${
+                isActive ? 'text-festive-gold' : 'text-festive-cream/65'
               }`}
             >
-              <Icon className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
-              <span className="truncate">{t.steps[id]}</span>
-              {id === 'snap' && photoCount > 0 && (
-                <span
-                  className={`ml-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${
-                    isActive ? 'bg-pine-950/20 text-pine-950' : 'bg-emerald-500/30 text-emerald-100'
-                  }`}
-                >
-                  {photoCount}/4
-                </span>
+              {t.steps[id]}
+              {isActive && (
+                <span className="absolute inset-x-0 bottom-0 h-[2px] bg-festive-gold" />
               )}
             </button>
           );
         })}
       </nav>
-
-      {/* Language Toggle */}
-      <div className="order-2 flex items-center gap-2 sm:order-3">
-        <button
-          type="button"
-          onClick={() => setLanguage(lang === 'es' ? 'en' : 'es')}
-          title={lang === 'es' ? 'Switch to English' : 'Cambiar a Español'}
-          className="flex items-center gap-1.5 rounded-full bg-pine-950/65 px-3 py-1.5 font-display text-xs font-semibold text-festive-cream ring-1 ring-white/15 transition hover:bg-pine-800 hover:ring-festive-gold/50"
-        >
-          <Languages className="h-3.5 w-3.5 text-festive-gold" />
-          <span>{lang === 'es' ? 'ES' : 'EN'}</span>
-        </button>
-      </div>
     </header>
   );
 }
