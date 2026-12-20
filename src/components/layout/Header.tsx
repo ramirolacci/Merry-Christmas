@@ -16,23 +16,23 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-30 w-full border-b border-festive-cream/10 bg-pine-950/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 w-full max-w-[1380px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-14 w-full max-w-[1380px] items-center justify-between gap-3 px-4 sm:h-16 sm:px-6 lg:px-8">
         {/* Bespoke Brand Identity */}
         <button
           type="button"
           onClick={() => setActiveStep('snap')}
-          className="group flex items-center gap-3 text-left focus:outline-none"
+          className="group flex items-center gap-2.5 text-left focus:outline-none sm:gap-3"
         >
           <img
             src="/logo-merry-globe.png"
             alt="Merry Globe"
-            className="h-10 w-10 rounded-lg object-cover ring-1 ring-festive-gold/35 transition-transform duration-200 group-hover:scale-105"
+            className="h-8 w-8 rounded-lg object-cover ring-1 ring-festive-gold/35 transition-transform duration-200 group-hover:scale-105 sm:h-10 sm:w-10"
           />
           <div className="leading-none">
-            <span className="block font-festive text-2xl tracking-wide text-festive-cream">
+            <span className="block font-festive text-xl tracking-wide text-festive-cream sm:text-2xl">
               {t.brand}
             </span>
-            <span className="mt-1 block text-[10px] font-medium uppercase tracking-[0.22em] text-festive-gold/75">
+            <span className="mt-0.5 block text-[9px] font-medium uppercase tracking-[0.2em] text-festive-gold/75 sm:mt-1 sm:text-[10px]">
               {t.tagline}
             </span>
           </div>
@@ -113,10 +113,10 @@ export function Header() {
         </div>
       </div>
 
-      {/* Compact secondary nav row for narrow screens */}
+      {/* Compact tactile nav row for mobile screens */}
       <nav
         aria-label="Mobile workflow steps"
-        className="flex items-center justify-around border-t border-festive-cream/10 px-2 md:hidden"
+        className="grid grid-cols-4 border-t border-festive-cream/10 px-1 md:hidden"
       >
         {STEP_ITEMS.map(({ id }) => {
           const isActive = activeStep === id;
@@ -126,13 +126,16 @@ export function Header() {
               type="button"
               onClick={() => setActiveStep(id)}
               aria-current={isActive ? 'step' : undefined}
-              className={`relative py-2.5 text-xs font-semibold transition-colors ${
+              className={`relative flex items-center justify-center gap-1 py-3 text-xs font-semibold transition-colors ${
                 isActive ? 'text-festive-gold' : 'text-festive-cream/65'
               }`}
             >
-              {t.steps[id]}
+              <span className="truncate">{t.steps[id]}</span>
+              {id === 'snap' && photoCount > 0 && (
+                <span className="text-[10px] text-festive-gold/90">({photoCount})</span>
+              )}
               {isActive && (
-                <span className="absolute inset-x-0 bottom-0 h-[2px] bg-festive-gold" />
+                <span className="absolute inset-x-2 bottom-0 h-[2px] bg-festive-gold" />
               )}
             </button>
           );

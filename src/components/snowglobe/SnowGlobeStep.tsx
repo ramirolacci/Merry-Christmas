@@ -148,12 +148,12 @@ export function SnowGlobeStep() {
         <div
           className={`relative flex flex-1 flex-col overflow-hidden bg-gradient-to-b from-pine-850/90 via-pine-900/95 to-pine-950 ${
             cleanView
-              ? 'h-full w-full'
-              : 'min-h-[540px] rounded-2xl border border-festive-cream/10 shadow-festive'
+              ? 'h-full w-full pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]'
+              : 'h-[50vh] min-h-[380px] rounded-2xl border border-festive-cream/10 shadow-festive sm:h-[58vh] lg:h-auto lg:min-h-[540px]'
           }`}
         >
           {cleanView && (
-            <div className="pointer-events-none absolute inset-x-0 top-6 z-10 text-center">
+            <div className="pointer-events-none absolute inset-x-0 top-[max(1.5rem,env(safe-area-inset-top))] z-10 text-center">
               <p className="font-festive text-3xl text-festive-cream drop-shadow">
                 {t.brand}
               </p>
@@ -161,8 +161,8 @@ export function SnowGlobeStep() {
             </div>
           )}
 
-          {/* Left vertical studio dock (identical style to Decorate zoom dock — NEVER overlaps the globe!) */}
-          <div className="absolute left-3.5 top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-1 rounded-lg border border-festive-cream/12 bg-pine-900/90 p-1.5 text-festive-cream shadow-lg backdrop-blur-sm">
+          {/* Left vertical studio dock (compact inset on mobile, generous on desktop — NEVER overlaps the globe!) */}
+          <div className="absolute left-2 top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-1 rounded-lg border border-festive-cream/12 bg-pine-900/90 p-1 text-festive-cream shadow-lg backdrop-blur-sm sm:left-3.5 sm:p-1.5">
             <button
               type="button"
               onClick={triggerShake}
@@ -217,8 +217,8 @@ export function SnowGlobeStep() {
 
           <div
             ref={canvasContainerRef}
-            className={`w-full flex-1 cursor-grab active:cursor-grabbing ${
-              cleanView ? 'h-full' : 'min-h-[480px]'
+            className={`w-full flex-1 touch-none cursor-grab active:cursor-grabbing ${
+              cleanView ? 'h-full' : 'min-h-[360px] lg:min-h-[480px]'
             }`}
           >
             <WebGLErrorBoundary>
@@ -397,7 +397,7 @@ export function SnowGlobeStep() {
                 <button
                   type="button"
                   onClick={() => setPreviewModalMode('video')}
-                  className="flex items-center justify-center gap-2 rounded-lg bg-festive-red px-3 py-3 font-display text-xs font-bold text-festive-cream transition hover:bg-[#a62229] sm:text-sm"
+                  className="flex items-center justify-center gap-2 rounded-lg bg-festive-red px-3 py-3 font-display text-xs font-bold text-festive-cream transition hover:bg-[#a62229] active:scale-[0.98] sm:text-sm"
                 >
                   <Video className="h-4 w-4 text-festive-gold" />
                   <span>{t.globe.recordVideo}</span>
@@ -406,7 +406,7 @@ export function SnowGlobeStep() {
                 <button
                   type="button"
                   onClick={() => setActiveStep('print3d')}
-                  className="flex items-center justify-center gap-2 rounded-lg bg-festive-gold px-3 py-3 font-display text-xs font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 sm:text-sm"
+                  className="flex items-center justify-center gap-2 rounded-lg bg-festive-gold px-3 py-3 font-display text-xs font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 active:scale-[0.98] sm:text-sm"
                 >
                   <span>{t.steps.print3d}</span>
                   <ArrowRight className="h-4 w-4" />

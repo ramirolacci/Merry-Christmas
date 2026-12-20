@@ -504,7 +504,7 @@ export function SnapStep() {
                 <button
                   type="button"
                   onClick={startCamera}
-                  className="mt-5 inline-flex items-center gap-2 rounded-lg bg-festive-gold px-6 py-3 font-display text-sm font-bold text-pine-950 shadow-glow transition hover:bg-amber-300"
+                  className="mt-5 inline-flex items-center gap-2 rounded-lg bg-festive-gold px-6 py-3 font-display text-sm font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 active:scale-[0.98]"
                 >
                   <Camera className="h-4 w-4" />
                   {t.snap.turnOnCamera}
@@ -555,13 +555,13 @@ export function SnapStep() {
             <div className="flex flex-wrap items-center gap-2">
               {cameraActive ? (
                 <>
-                  {/* Authentic camera shutter segmented control (no generic AI sparkle pills) */}
-                  <div className="inline-flex overflow-hidden rounded-lg border border-festive-gold/40 bg-black/25">
+                  {/* Authentic camera shutter segmented control (full-width on small phones for effortless thumb tap) */}
+                  <div className="inline-flex w-full overflow-hidden rounded-lg border border-festive-gold/40 bg-black/25 sm:w-auto">
                     <button
                       type="button"
                       disabled={isCapturingSequence}
                       onClick={() => runCountdownAndSnap([0, 1, 2, 3])}
-                      className="inline-flex items-center gap-2 bg-festive-gold px-4 py-2 text-xs font-bold tracking-wide text-pine-950 transition hover:bg-amber-300 disabled:opacity-55 sm:text-sm"
+                      className="inline-flex flex-1 items-center justify-center gap-2 bg-festive-gold px-4 py-2.5 text-xs font-bold tracking-wide text-pine-950 transition hover:bg-amber-300 active:scale-[0.98] disabled:opacity-55 sm:flex-none sm:py-2 sm:text-sm"
                     >
                       <Aperture className="h-4 w-4" strokeWidth={2.2} />
                       {isCapturingSequence
@@ -574,7 +574,7 @@ export function SnapStep() {
                       type="button"
                       disabled={isCapturingSequence}
                       onClick={() => runCountdownAndSnap([selectedSlot])}
-                      className="inline-flex items-center gap-1.5 border-l border-pine-950/20 px-3.5 py-2 text-xs font-semibold text-festive-cream transition hover:bg-white/10 disabled:opacity-50 sm:text-sm"
+                      className="inline-flex items-center justify-center gap-1.5 border-l border-pine-950/20 px-3.5 py-2.5 text-xs font-semibold text-festive-cream transition hover:bg-white/10 active:scale-[0.98] disabled:opacity-50 sm:py-2 sm:text-sm"
                     >
                       {lang === 'es' ? `Solo foto ${selectedSlot + 1}` : `Photo ${selectedSlot + 1} only`}
                     </button>
@@ -705,9 +705,9 @@ export function SnapStep() {
         </div>
       </div>
 
-      {/* RIGHT COLUMN: Proportional Vertical Photo Strip with Instagram Layout-style Drag & Zoom */}
+      {/* RIGHT COLUMN: Proportional Vertical Photo Strip (spacious 2x2 on mobile, slim vertical strip on desktop) */}
       <aside className="lg:col-span-3">
-        <div className="studio-surface mx-auto max-w-[300px] rounded-2xl p-4 lg:max-w-none">
+        <div className="studio-surface mx-auto w-full rounded-2xl p-4 sm:max-w-[540px] lg:max-w-none">
           <div className="border-b border-festive-cream/10 pb-3">
             <h2 className="font-festive text-2xl text-festive-cream">{t.snap.title}</h2>
             <p className="mt-1 text-xs leading-relaxed text-festive-cream/65">
@@ -786,9 +786,9 @@ export function SnapStep() {
                               handleStepZoom(idx, -0.2);
                             }}
                             aria-label="Zoom out photo"
-                            className="rounded p-0.5 hover:bg-white/20 disabled:opacity-35"
+                            className="rounded p-1 hover:bg-white/20 disabled:opacity-35 sm:p-0.5"
                           >
-                            <Minus className="h-2.5 w-2.5" />
+                            <Minus className="h-3 w-3 sm:h-2.5 sm:w-2.5" />
                           </button>
                           <span className="min-w-[2.1rem] text-center">
                             {crop.zoom.toFixed(1)}x
@@ -801,9 +801,9 @@ export function SnapStep() {
                               handleStepZoom(idx, 0.2);
                             }}
                             aria-label="Zoom in photo"
-                            className="rounded p-0.5 hover:bg-white/20 disabled:opacity-35"
+                            className="rounded p-1 hover:bg-white/20 disabled:opacity-35 sm:p-0.5"
                           >
-                            <Plus className="h-2.5 w-2.5" />
+                            <Plus className="h-3 w-3 sm:h-2.5 sm:w-2.5" />
                           </button>
                         </div>
                       )}
@@ -896,7 +896,7 @@ export function SnapStep() {
               type="button"
               disabled={filledCount === 0}
               onClick={() => setActiveStep('decorate')}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-festive-gold px-4 py-3 font-display text-sm font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-35"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-festive-gold px-4 py-3 font-display text-sm font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-35"
             >
               <span>{t.common.nextDecorate}</span>
               <ArrowRight className="h-4 w-4" />

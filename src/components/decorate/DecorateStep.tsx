@@ -309,8 +309,11 @@ export function DecorateStep() {
     tab === 'cutouts' ? a.category === 'cutout' : a.category === 'sticker',
   );
 
-  // At 100% zoom, strip height matches the full inner stage height cleanly (with 32px breathing room)
-  const baseStripHeight = Math.max(540, stageHeight - 40);
+  // At 100% zoom, strip height fits mobile comfortably while filling the full desktop stage height
+  const isNarrow = typeof window !== 'undefined' && window.innerWidth < 1024;
+  const baseStripHeight = isNarrow
+    ? Math.max(400, Math.min(480, stageHeight - 36))
+    : Math.max(540, stageHeight - 40);
   const stripHeightPx = Math.round(baseStripHeight * zoom);
   const stripWidthPx = Math.round(stripHeightPx / 3);
 
@@ -347,11 +350,11 @@ export function DecorateStep() {
 
         <div
           ref={stageRef}
-          className="relative flex min-h-[640px] flex-1 items-center justify-center overflow-hidden rounded-2xl border border-festive-cream/10 bg-pine-950/60 shadow-festive"
+          className="relative flex min-h-[440px] flex-1 items-center justify-center overflow-hidden rounded-2xl border border-festive-cream/10 bg-pine-950/60 shadow-festive sm:min-h-[540px] lg:min-h-[640px]"
         >
           {/* Symmetrical right-side vertical dock for selected sticker (NEVER overlaps the photo strip!) */}
           {selectedSticker && tab !== 'draw' && (
-            <div className="absolute right-3.5 top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-1 rounded-lg border border-festive-cream/12 bg-pine-900/90 p-1.5 text-festive-cream shadow-lg backdrop-blur-sm">
+            <div className="absolute right-2 top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-1 rounded-lg border border-festive-cream/12 bg-pine-900/90 p-1 text-festive-cream shadow-lg backdrop-blur-sm sm:right-3.5 sm:p-1.5">
               {/* Size step controls */}
               <button
                 type="button"
@@ -431,7 +434,7 @@ export function DecorateStep() {
             </div>
           )}
           {/* Vertical Zoom & Fit Dock anchored on the LEFT side so it never cuts into strip height */}
-          <div className="absolute left-3.5 top-1/2 z-10 flex -translate-y-1/2 flex-col items-center gap-1 rounded-lg border border-festive-cream/12 bg-pine-900/90 p-1.5 text-festive-cream shadow-lg backdrop-blur-sm">
+          <div className="absolute left-2 top-1/2 z-10 flex -translate-y-1/2 flex-col items-center gap-1 rounded-lg border border-festive-cream/12 bg-pine-900/90 p-1 text-festive-cream shadow-lg backdrop-blur-sm sm:left-3.5 sm:p-1.5">
             <button
               type="button"
               onClick={() => setZoom((z) => Math.min(1.6, Number((z + 0.15).toFixed(2))))}
@@ -466,7 +469,7 @@ export function DecorateStep() {
           </div>
 
           {/* Scrollable Strip Canvas Container (balanced left/right padding for both docks) */}
-          <div className="flex h-full w-full items-center justify-center overflow-auto px-16 py-5">
+          <div className="flex h-full w-full items-center justify-center overflow-auto px-12 py-4 sm:px-16 sm:py-5">
             <div
               className="relative shrink-0 transition-all duration-150"
               style={{
@@ -541,7 +544,7 @@ export function DecorateStep() {
 
             {/* DRAW TAB */}
             {tab === 'draw' && (
-              <div className="mt-4 flex h-[388px] flex-col justify-between space-y-4">
+              <div className="mt-4 flex flex-col justify-between space-y-4 lg:h-[388px]">
                 {/* Compact studio history toolbar (no giant ghost boxes) */}
                 <div className="flex items-center justify-between rounded-lg bg-pine-950/65 px-2.5 py-1.5">
                   <div className="flex items-center gap-1">
@@ -699,7 +702,7 @@ export function DecorateStep() {
 
             {/* STICKERS & CUT-OUTS TAB */}
             {tab !== 'draw' && (
-              <div className="mt-4 flex h-[388px] flex-col gap-3">
+              <div className="mt-4 flex flex-col gap-3 lg:h-[388px]">
                 <p className="h-5 shrink-0 truncate text-xs text-festive-cream/70">
                   {tab === 'cutouts' ? t.decorate.cutoutHint : t.decorate.stickerHint}
                 </p>
@@ -776,7 +779,7 @@ export function DecorateStep() {
                 type="button"
                 disabled={isSaving}
                 onClick={handleSavePng}
-                className="flex items-center justify-center gap-2 rounded-lg bg-pine-700/85 px-3 py-3 text-xs font-semibold text-festive-cream transition hover:bg-pine-600/95 disabled:opacity-50 sm:text-sm"
+                className="flex items-center justify-center gap-2 rounded-lg bg-pine-700/85 px-3 py-3 text-xs font-semibold text-festive-cream transition hover:bg-pine-600/95 active:scale-[0.98] disabled:opacity-50 sm:text-sm"
               >
                 <Download className="h-4 w-4 text-festive-gold" />
                 <span>{t.decorate.savePng}</span>
@@ -785,7 +788,7 @@ export function DecorateStep() {
               <button
                 type="button"
                 onClick={() => setActiveStep('snowglobe')}
-                className="flex items-center justify-center gap-2 rounded-lg bg-festive-gold px-3 py-3 font-display text-xs font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 sm:text-sm"
+                className="flex items-center justify-center gap-2 rounded-lg bg-festive-gold px-3 py-3 font-display text-xs font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 active:scale-[0.98] sm:text-sm"
               >
                 <span>{t.common.nextGlobe}</span>
                 <ArrowRight className="h-4 w-4" />

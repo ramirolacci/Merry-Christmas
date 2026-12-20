@@ -67,7 +67,7 @@ export function Print3DStep() {
       {/* LEFT: Full-height 3D Model Inspection Stage + Minimal Spec Footer */}
       <div className="flex flex-col lg:col-span-6">
         <div className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-festive-cream/10 bg-gradient-to-b from-pine-850/90 via-pine-900/95 to-pine-950 shadow-festive">
-          <div className="min-h-[440px] w-full flex-1 cursor-grab active:cursor-grabbing">
+          <div className="h-[42vh] min-h-[320px] w-full flex-1 touch-none cursor-grab active:cursor-grabbing sm:min-h-[380px] lg:h-auto lg:min-h-[440px]">
             <WebGLErrorBoundary>
               <Canvas
                 shadows

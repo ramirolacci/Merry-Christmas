@@ -36,12 +36,14 @@ export default function App() {
       <SnowfallBg />
       <Header />
 
-      <main className="relative z-10 mx-auto flex w-full max-w-[1380px] flex-1 flex-col px-4 pb-10 pt-6 sm:px-6 lg:px-8">
+      <main className="relative z-10 mx-auto flex w-full max-w-[1380px] flex-1 flex-col px-3 pb-8 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pb-10">
         <Suspense fallback={<StepFallback />}>
-          {activeStep === 'snap' && <SnapStep />}
-          {activeStep === 'decorate' && <DecorateStep />}
-          {activeStep === 'snowglobe' && <SnowGlobeStep />}
-          {activeStep === 'print3d' && <Print3DStep />}
+          <div key={activeStep} className="animate-step-enter flex flex-1 flex-col">
+            {activeStep === 'snap' && <SnapStep />}
+            {activeStep === 'decorate' && <DecorateStep />}
+            {activeStep === 'snowglobe' && <SnowGlobeStep />}
+            {activeStep === 'print3d' && <Print3DStep />}
+          </div>
         </Suspense>
       </main>
 
