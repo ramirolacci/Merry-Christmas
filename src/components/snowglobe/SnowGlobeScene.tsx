@@ -259,6 +259,7 @@ export function SnowGlobeScene({
   const photos = useBoothStore((s) => s.photos);
   const frameId = useBoothStore((s) => s.frameId);
   const caption = useBoothStore((s) => s.caption);
+  const globeCaption = useBoothStore((s) => s.globeCaption);
   const strokes = useBoothStore((s) => s.strokes);
   const stickers = useBoothStore((s) => s.stickers);
   const globe = useBoothStore((s) => s.globe);
@@ -314,8 +315,8 @@ export function SnowGlobeScene({
 
   useEffect(() => () => stripTexture.dispose(), [stripTexture]);
 
-  // Curved gold engraving texture on the pedestal
-  const engravingTexture = useMemo(() => createEngravingTexture(caption), [caption]);
+  // Curved gold engraving texture on the pedestal (independent from strip caption)
+  const engravingTexture = useMemo(() => createEngravingTexture(globeCaption), [globeCaption]);
   useEffect(() => () => engravingTexture.dispose(), [engravingTexture]);
 
   // Sync exported group ref and front-view snap helper

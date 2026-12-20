@@ -47,11 +47,11 @@ export function SnowGlobeStep() {
 
   const photos = useBoothStore((s) => s.photos);
   const backdrops = useBoothStore((s) => s.backdrops);
-  const caption = useBoothStore((s) => s.caption);
+  const globeCaption = useBoothStore((s) => s.globeCaption);
   const globe = useBoothStore((s) => s.globe);
 
   const setAllPhotos = useBoothStore((s) => s.setAllPhotos);
-  const setCaption = useBoothStore((s) => s.setCaption);
+  const setGlobeCaption = useBoothStore((s) => s.setGlobeCaption);
   const updateGlobe = useBoothStore((s) => s.updateGlobe);
   const toggleFigurine = useBoothStore((s) => s.toggleFigurine);
   const triggerShake = useBoothStore((s) => s.triggerShake);
@@ -101,7 +101,7 @@ export function SnowGlobeStep() {
     const glCanvas = getWebglCanvas();
     if (!glCanvas) return;
     const dataUrl = generateStoryCardPng(glCanvas, {
-      caption,
+      caption: globeCaption,
       lang,
       showTitle: true,
       showSubtitle: true,
@@ -114,7 +114,7 @@ export function SnowGlobeStep() {
       blob,
       `merry-globe-story-${Date.now()}.png`,
       'Merry Globe 3D',
-      caption || 'Happy Holidays 2026',
+      globeCaption || 'Happy Holidays 2026',
     );
   };
 
@@ -290,8 +290,8 @@ export function SnowGlobeStep() {
                   id="globe-caption-input"
                   type="text"
                   maxLength={32}
-                  value={caption}
-                  onChange={(e) => setCaption(e.target.value)}
+                  value={globeCaption}
+                  onChange={(e) => setGlobeCaption(e.target.value)}
                   className="w-full rounded-lg border border-festive-cream/12 bg-pine-950/65 px-3.5 py-2.5 font-festive text-base text-festive-gold focus:border-festive-gold focus:outline-none"
                 />
               </div>
@@ -422,7 +422,7 @@ export function SnowGlobeStep() {
         <StoryPreviewModal
           mode={previewModalMode}
           lang={lang}
-          caption={caption}
+          caption={globeCaption}
           getWebglCanvas={getWebglCanvas}
           onSnapToFront={() => snapToFrontRef.current?.()}
           onStartVideoSpin={setRecordSpinSpeed}

@@ -93,7 +93,12 @@ export function DecorateStep() {
 
   const [tab, setTab] = useState<StudioTab>('draw');
   const [zoom, setZoom] = useState<number>(1);
-  const [stageHeight, setStageHeight] = useState<number>(720);
+  const [stageHeight, setStageHeight] = useState<number>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 1024 ? 500 : 720,
+  );
+  const [isNarrow, setIsNarrow] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 1024 : false,
+  );
   const [isSaving, setIsSaving] = useState(false);
   const [liveTick, setLiveTick] = useState(0);
   const [showSizePopup, setShowSizePopup] = useState(false);
@@ -117,19 +122,26 @@ export function DecorateStep() {
   const hasAnyPhoto = photos.some(Boolean);
   const selectedSticker = stickers.find((s) => s.id === selectedStickerId) ?? null;
 
-  // Measure left stage height so the 1:3 photo strip fills the exact height of the right options panel!
+  // Measure left stage height on Desktop only; Mobile uses a stable 460px base so it never shrinks on mount
   useEffect(() => {
+    const onResize = () => setIsNarrow(window.innerWidth < 1024);
+    window.addEventListener('resize', onResize);
+
     const el = stageRef.current;
-    if (!el) return;
+    if (!el) return () => window.removeEventListener('resize', onResize);
+
     const update = () => {
-      if (el.clientHeight > 200) {
+      if (window.innerWidth >= 1024 && el.clientHeight > 200) {
         setStageHeight(el.clientHeight);
       }
     };
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', onResize);
+    };
   }, []);
 
   // Desktop keyboard shortcuts (Undo, Redo, Delete selected sticker, Zoom)
@@ -309,11 +321,8 @@ export function DecorateStep() {
     tab === 'cutouts' ? a.category === 'cutout' : a.category === 'sticker',
   );
 
-  // At 100% zoom, strip height fits mobile comfortably while filling the full desktop stage height
-  const isNarrow = typeof window !== 'undefined' && window.innerWidth < 1024;
-  const baseStripHeight = isNarrow
-    ? Math.max(400, Math.min(480, stageHeight - 36))
-    : Math.max(540, stageHeight - 40);
+  // Mobile uses a rock-solid 460px base height from frame 1 (zero shrink); Desktop fills full panel height
+  const baseStripHeight = isNarrow ? 460 : Math.max(540, stageHeight - 40);
   const stripHeightPx = Math.round(baseStripHeight * zoom);
   const stripWidthPx = Math.round(stripHeightPx / 3);
 
@@ -350,7 +359,7 @@ export function DecorateStep() {
 
         <div
           ref={stageRef}
-          className="relative flex min-h-[440px] flex-1 items-center justify-center overflow-hidden rounded-2xl border border-festive-cream/10 bg-pine-950/60 shadow-festive sm:min-h-[540px] lg:min-h-[640px]"
+          className="relative flex min-h-[500px] flex-1 items-center justify-center overflow-hidden rounded-2xl border border-festive-cream/10 bg-pine-950/60 shadow-festive sm:min-h-[540px] lg:min-h-[640px]"
         >
           {/* Symmetrical right-side vertical dock for selected sticker (NEVER overlaps the photo strip!) */}
           {selectedSticker && tab !== 'draw' && (
@@ -471,7 +480,7 @@ export function DecorateStep() {
           {/* Scrollable Strip Canvas Container (balanced left/right padding for both docks) */}
           <div className="flex h-full w-full items-center justify-center overflow-auto px-12 py-4 sm:px-16 sm:py-5">
             <div
-              className="relative shrink-0 transition-all duration-150"
+              className="relative shrink-0"
               style={{
                 width: `${stripWidthPx}px`,
                 height: `${stripHeightPx}px`,

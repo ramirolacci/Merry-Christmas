@@ -70,7 +70,8 @@ export interface BoothState {
 
   // Decorate step
   frameId: string;
-  caption: string;
+  caption: string; // Photo strip footer caption
+  globeCaption: string; // Independent 3D snow globe pedestal gold engraving
   strokes: DrawStroke[];
   redoStrokes: DrawStroke[];
   stickers: PlacedSticker[];
@@ -99,6 +100,7 @@ export interface BoothState {
 
   setFrameId: (frameId: string) => void;
   setCaption: (caption: string) => void;
+  setGlobeCaption: (globeCaption: string) => void;
   setActiveBrush: (brush: BrushType) => void;
   setBrushColor: (color: string) => void;
   setBrushSize: (size: number) => void;
@@ -145,6 +147,7 @@ export const useBoothStore = create<BoothState>((set) => ({
 
   frameId: 'candy',
   caption: 'Happy Holidays 2026',
+  globeCaption: 'Happy Holidays 2026',
   strokes: [],
   redoStrokes: [],
   stickers: [],
@@ -231,6 +234,7 @@ export const useBoothStore = create<BoothState>((set) => ({
 
   setFrameId: (frameId) => set({ frameId }),
   setCaption: (caption) => set({ caption: caption.slice(0, 32) }),
+  setGlobeCaption: (globeCaption) => set({ globeCaption: globeCaption.slice(0, 32) }),
   setActiveBrush: (activeBrush) => set({ activeBrush }),
   setBrushColor: (brushColor) => set({ brushColor }),
   setBrushSize: (brushSize) => set({ brushSize: Math.max(4, Math.min(48, brushSize)) }),

@@ -16,7 +16,7 @@ export function Print3DStep() {
   const { lang, t } = useTranslation();
 
   const photos = useBoothStore((s) => s.photos);
-  const caption = useBoothStore((s) => s.caption);
+  const globeCaption = useBoothStore((s) => s.globeCaption);
   const strokes = useBoothStore((s) => s.strokes);
   const stickers = useBoothStore((s) => s.stickers);
   const globe = useBoothStore((s) => s.globe);
@@ -103,7 +103,7 @@ export function Print3DStep() {
               )}
             </div>
             <span className="truncate font-festive text-sm text-festive-gold">
-              {caption || 'Happy Holidays 2026'}
+              {globeCaption || 'Happy Holidays 2026'}
             </span>
           </div>
         </div>

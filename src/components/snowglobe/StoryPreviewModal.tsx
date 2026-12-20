@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Download, Share2, Video, RotateCcw } from 'lucide-react';
 import type { Language } from '../../i18n/translations';
 import {
@@ -35,6 +36,7 @@ export function StoryPreviewModal({
   const [showBorder, setShowBorder] = useState(true);
   const [showWatermark, setShowWatermark] = useState(true);
 
+  const [isVisible, setIsVisible] = useState(false);
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(10);
@@ -42,28 +44,55 @@ export function StoryPreviewModal({
   const [videoPreviewUrl, setVideoPreviewUrl] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const handleAnimatedClose = () => {
+    if (isRecording) return;
+    setIsVisible(false);
+    window.setTimeout(onClose, 230);
+  };
+
+  // Trigger smooth enter transition on next paint frame so heavy canvas snapshot never swallows the animation
   useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      requestAnimationFrame(() => setIsVisible(true));
+    });
+    return () => cancelAnimationFrame(id);
+  }, []);
+
+  // Lock background page scroll while modal/sheet is open + close with ESC
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isRecording) onClose();
+      if (e.key === 'Escape' && !isRecording) {
+        setIsVisible(false);
+        window.setTimeout(onClose, 230);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [isRecording, onClose]);
 
-  // Always snap globe dead-center front before capturing the live 9:16 preview!
+  // Always snap globe dead-center front before capturing the live 9:16 preview (deferred 1 frame for silky animation)
   useEffect(() => {
-    onSnapToFront();
-    const glCanvas = getWebglCanvas();
-    if (!glCanvas) return;
-    const url = generateStoryCardPng(glCanvas, {
-      caption,
-      lang,
-      showTitle,
-      showSubtitle,
-      showBorder,
-      showWatermark,
+    const rafId = requestAnimationFrame(() => {
+      onSnapToFront();
+      const glCanvas = getWebglCanvas();
+      if (!glCanvas) return;
+      const url = generateStoryCardPng(glCanvas, {
+        caption,
+        lang,
+        showTitle,
+        showSubtitle,
+        showBorder,
+        showWatermark,
+      });
+      setPhotoPreviewUrl(url);
     });
-    setPhotoPreviewUrl(url);
+    return () => cancelAnimationFrame(rafId);
   }, [onSnapToFront, getWebglCanvas, caption, lang, showTitle, showSubtitle, showBorder, showWatermark]);
 
   useEffect(() => {
@@ -197,32 +226,66 @@ export function StoryPreviewModal({
     },
   ];
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-pine-950/80 p-0 backdrop-blur-sm md:items-center md:p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) handleAnimatedClose();
+      }}
+      className={`fixed inset-0 z-[60] flex items-end justify-center bg-pine-950/85 backdrop-blur-sm transition-opacity duration-300 ease-out md:items-center md:p-4 ${
+        isVisible ? 'opacity-100' : 'opacity-0'
+      }`}
     >
-      <div className="animate-modal-enter studio-surface relative grid max-h-[92svh] w-full max-w-4xl grid-cols-1 overflow-y-auto rounded-t-3xl pb-[env(safe-area-inset-bottom)] md:max-h-[92vh] md:grid-cols-12 md:overflow-hidden md:rounded-2xl md:pb-0">
+      <div
+        className={`studio-surface relative flex h-[96dvh] w-full flex-col overflow-hidden rounded-t-3xl transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] md:grid md:h-auto md:max-h-[92vh] md:max-w-4xl md:grid-cols-12 md:rounded-2xl ${
+          isVisible
+            ? 'translate-y-0 opacity-100 md:scale-100'
+            : 'translate-y-full opacity-0 md:translate-y-4 md:scale-95'
+        }`}
+      >
         {/* Native iOS bottom-sheet drag handle (mobile only) */}
         <div
           aria-hidden="true"
-          className="mx-auto mb-1 mt-2.5 h-1 w-10 rounded-full bg-festive-cream/25 md:hidden"
+          className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-festive-cream/25 md:hidden"
         />
 
+        {/* Mobile Native Top Sheet Header */}
+        <div className="flex shrink-0 items-center justify-between border-b border-festive-cream/10 px-5 pb-3 pt-2 md:hidden">
+          <h3 className="font-festive text-xl text-festive-cream">
+            {mode === 'video'
+              ? isEs
+                ? 'Vista previa del video'
+                : 'Video preview'
+              : isEs
+                ? 'Vista previa de la foto'
+                : 'Photo preview'}
+          </h3>
+          <button
+            type="button"
+            disabled={isRecording}
+            onClick={handleAnimatedClose}
+            aria-label={isEs ? 'Cerrar' : 'Close'}
+            className="rounded-lg p-1.5 text-festive-cream/75 transition hover:bg-white/10 hover:text-white disabled:opacity-30"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* Desktop Close Button */}
         <button
           type="button"
           disabled={isRecording}
-          onClick={onClose}
+          onClick={handleAnimatedClose}
           aria-label={isEs ? 'Cerrar' : 'Close'}
-          className="absolute right-3.5 top-3.5 z-10 rounded-lg p-1.5 text-festive-cream/65 transition hover:bg-white/10 hover:text-white disabled:opacity-30 sm:right-4 sm:top-4"
+          className="absolute right-4 top-4 z-10 hidden rounded-lg p-1.5 text-festive-cream/65 transition hover:bg-white/10 hover:text-white disabled:opacity-30 md:block"
         >
           <X className="h-5 w-5" />
         </button>
 
-        {/* LEFT: Generous Live 9:16 Front-Facing Preview Frame (fits mobile & desktop cleanly) */}
-        <div className="flex items-center justify-center bg-pine-950/70 p-4 sm:p-6 md:col-span-7 md:p-8">
-          <div className="relative aspect-[9/16] max-h-[46vh] w-full max-w-[230px] overflow-hidden rounded-xl border border-festive-cream/15 bg-pine-950 shadow-2xl sm:max-h-[54vh] sm:max-w-[280px] md:max-h-[76vh] md:max-w-[350px]">
+        {/* LEFT / TOP: Large 9:16 Front-Facing Preview Frame */}
+        <div className="flex min-h-0 flex-1 items-center justify-center bg-pine-950/75 p-4 md:col-span-7 md:p-8">
+          <div className="relative aspect-[9/16] h-full max-h-[52dvh] w-auto overflow-hidden rounded-xl border border-festive-cream/15 bg-pine-950 shadow-2xl md:h-auto md:max-h-[76vh] md:w-full md:max-w-[350px]">
             {mode === 'video' && videoPreviewUrl ? (
               <video
                 src={videoPreviewUrl}
@@ -258,26 +321,28 @@ export function StoryPreviewModal({
           </div>
         </div>
 
-        {/* RIGHT: 4 Individual Switches + Export Actions */}
-        <div className="flex flex-col justify-between p-5 sm:p-7 md:col-span-5">
+        {/* RIGHT / BOTTOM: 4 Individual Switches + Export Actions (always visible above home indicator!) */}
+        <div className="flex shrink-0 flex-col justify-between border-t border-festive-cream/10 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3.5 md:col-span-5 md:border-l md:border-t-0 md:p-7">
           <div>
-            <h3 className="font-festive text-2xl text-festive-cream">
-              {mode === 'video'
-                ? isEs
-                  ? 'Vista previa del video'
-                  : 'Video preview'
-                : isEs
-                  ? 'Vista previa de la foto'
-                  : 'Photo preview'}
-            </h3>
-            <p className="mt-1 text-xs leading-relaxed text-festive-cream/65">
-              {isEs
-                ? 'Activa o desactiva cada elemento libremente antes de descargar o subir a tu Historia.'
-                : 'Toggle each element individually before downloading or sharing to your Story.'}
-            </p>
+            <div className="hidden md:block">
+              <h3 className="font-festive text-2xl text-festive-cream">
+                {mode === 'video'
+                  ? isEs
+                    ? 'Vista previa del video'
+                    : 'Video preview'
+                  : isEs
+                    ? 'Vista previa de la foto'
+                    : 'Photo preview'}
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-festive-cream/65">
+                {isEs
+                  ? 'Activa o desactiva cada elemento libremente antes de descargar o subir a tu Historia.'
+                  : 'Toggle each element individually before downloading or sharing to your Story.'}
+              </p>
+            </div>
 
-            {/* 4 Individual Switches */}
-            <div className="mt-5 space-y-3.5 border-y border-festive-cream/10 py-4">
+            {/* 4 Individual Switches (compact 2x2 on mobile, vertical list on desktop) */}
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 md:mt-5 md:grid-cols-1 md:space-y-3.5 md:gap-0 md:border-y md:border-festive-cream/10 md:py-4">
               {toggles.map((item) => (
                 <button
                   key={item.label}
@@ -286,11 +351,11 @@ export function StoryPreviewModal({
                   disabled={isRecording}
                   aria-checked={item.checked}
                   onClick={item.toggle}
-                  className="flex w-full items-center justify-between text-xs font-medium text-festive-cream/90 focus:outline-none disabled:opacity-50"
+                  className="flex w-full items-center justify-between gap-2 text-left text-[11px] font-medium text-festive-cream/90 focus:outline-none disabled:opacity-50 md:text-xs"
                 >
-                  <span>{item.label}</span>
+                  <span className="truncate">{item.label}</span>
                   <span
-                    className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
+                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
                       item.checked ? 'bg-festive-gold' : 'bg-pine-950 ring-1 ring-white/15'
                     }`}
                   >
@@ -306,16 +371,16 @@ export function StoryPreviewModal({
               ))}
             </div>
 
-            {errorMsg && <p className="mt-3 text-xs text-amber-200">{errorMsg}</p>}
+            {errorMsg && <p className="mt-2.5 text-xs text-amber-200">{errorMsg}</p>}
           </div>
 
-          <div className="mt-6 space-y-2.5">
+          <div className="mt-4 space-y-2 md:mt-6 md:space-y-2.5">
             {mode === 'video' && !videoResult ? (
               <button
                 type="button"
                 disabled={isRecording}
                 onClick={handleRecordVideo}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-festive-gold px-4 py-3 font-display text-sm font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 disabled:opacity-55"
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-festive-gold px-4 py-3 font-display text-sm font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 active:scale-[0.98] disabled:opacity-55"
               >
                 <Video className="h-4 w-4" />
                 <span>
@@ -334,7 +399,7 @@ export function StoryPreviewModal({
                   <button
                     type="button"
                     onClick={handleDownload}
-                    className="flex items-center justify-center gap-2 rounded-lg bg-festive-gold px-4 py-3 font-display text-sm font-bold text-pine-950 shadow-glow transition hover:bg-amber-300"
+                    className="flex items-center justify-center gap-2 rounded-lg bg-festive-gold px-4 py-3 font-display text-sm font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 active:scale-[0.98]"
                   >
                     <Download className="h-4 w-4" />
                     <span>{isEs ? 'Descargar' : 'Download'}</span>
@@ -343,7 +408,7 @@ export function StoryPreviewModal({
                   <button
                     type="button"
                     onClick={handleShare}
-                    className="flex items-center justify-center gap-2 rounded-lg bg-pine-700/85 px-4 py-3 text-sm font-semibold text-festive-cream transition hover:bg-pine-600/95"
+                    className="flex items-center justify-center gap-2 rounded-lg bg-pine-700/85 px-4 py-3 text-sm font-semibold text-festive-cream transition hover:bg-pine-600/95 active:scale-[0.98]"
                   >
                     <Share2 className="h-4 w-4 text-festive-gold" />
                     <span>{isEs ? 'Compartir' : 'Share'}</span>
@@ -354,7 +419,7 @@ export function StoryPreviewModal({
                   <button
                     type="button"
                     onClick={handleRecordVideo}
-                    className="flex w-full items-center justify-center gap-1.5 py-1.5 text-xs font-medium text-festive-cream/70 transition hover:text-festive-gold"
+                    className="flex w-full items-center justify-center gap-1.5 py-1 text-xs font-medium text-festive-cream/70 transition hover:text-festive-gold"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     <span>{isEs ? 'Volver a grabar' : 'Record again'}</span>
@@ -365,6 +430,7 @@ export function StoryPreviewModal({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
