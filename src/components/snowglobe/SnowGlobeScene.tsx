@@ -20,8 +20,8 @@ import {
   WinterHouse,
 } from './figurines/Figurines';
 
-const DOME_RADIUS = 2.42;
-const DOME_CENTER_Y = 1.15;
+const DOME_RADIUS = 2.68;
+const DOME_CENTER_Y = 1.55;
 
 /**
  * Generates a curved gold engraving texture wrapped around the snow globe pedestal.
@@ -328,15 +328,15 @@ export function SnowGlobeScene({
   useEffect(() => {
     if (!snapToFrontRef) return;
     snapToFrontRef.current = () => {
-      camera.position.set(0, 2.5, 9.2);
-      camera.lookAt(0, 0.42, 0);
+      camera.position.set(0, 2.4, 9.8);
+      camera.lookAt(0, 0.72, 0);
       if (controlsRef.current) {
-        controlsRef.current.target.set(0, 0.42, 0);
+        controlsRef.current.target.set(0, 0.72, 0);
         controlsRef.current.update();
       }
       if (rootGroupRef.current) {
         rootGroupRef.current.rotation.set(0, 0, 0);
-        rootGroupRef.current.position.set(0, -0.55, 0);
+        rootGroupRef.current.position.set(0, -0.72, 0);
       }
       gl.render(scene, camera);
     };
@@ -397,17 +397,17 @@ export function SnowGlobeScene({
       <directionalLight position={[-5, 3, -4]} intensity={0.55} color="#bae6fd" />
       <pointLight position={[1.2, 1.0, 1.5]} intensity={0.65} color="#fde68a" distance={5} />
 
-      <group ref={rootGroupRef} position={[0, -0.55, 0]} name="MerrySnowGlobe">
-        {/* PEDESTAL BASE */}
+      <group ref={rootGroupRef} position={[0, -0.72, 0]} name="MerrySnowGlobe">
+        {/* SCULPTED PEDESTAL BASE (proportionally narrower than the glass dome) */}
         <group name="GlobeBase">
           <mesh position={[0, -0.44, 0]} castShadow receiveShadow>
-            <cylinderGeometry args={[2.52, 2.86, 0.78, 64]} />
+            <cylinderGeometry args={[2.28, 2.58, 0.8, 64]} />
             <meshStandardMaterial color={baseColor.hex} roughness={0.34} metalness={0.22} />
           </mesh>
 
           {/* Curved Gold Engraving Band rotated 180deg (Math.PI) so u=0.5 faces dead-center front (+Z) */}
           <mesh position={[0, -0.44, 0]} rotation={[0, Math.PI, 0]} name="BaseEngraving">
-            <cylinderGeometry args={[2.55, 2.885, 0.72, 64, 1, true]} />
+            <cylinderGeometry args={[2.31, 2.605, 0.72, 64, 1, true]} />
             <meshStandardMaterial
               map={engravingTexture}
               transparent
@@ -418,24 +418,24 @@ export function SnowGlobeScene({
           </mesh>
 
           {/* Top & Bottom Gold Trim Rings */}
-          <mesh position={[0, -0.05, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-            <torusGeometry args={[2.51, 0.065, 16, 72]} />
+          <mesh position={[0, -0.04, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+            <torusGeometry args={[2.27, 0.065, 16, 72]} />
             <meshStandardMaterial color={baseColor.rim} metalness={0.82} roughness={0.22} />
           </mesh>
-          <mesh position={[0, -0.82, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[2.86, 0.065, 16, 72]} />
+          <mesh position={[0, -0.84, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[2.58, 0.065, 16, 72]} />
             <meshStandardMaterial color={baseColor.rim} metalness={0.82} roughness={0.22} />
           </mesh>
 
           {/* Snowy Inner Stage Floor */}
           <mesh position={[0, -0.02, 0]} receiveShadow>
-            <cylinderGeometry args={[2.39, 2.42, 0.1, 64]} />
+            <cylinderGeometry args={[2.18, 2.22, 0.1, 64]} />
             <meshStandardMaterial color="#f8fafc" roughness={0.7} />
           </mesh>
         </group>
 
         {/* CENTERPIECE: 3D PHOTO STRIP STANDEE */}
-        <group position={[0, 0.02, -0.18]} name="PhotoStripStandee">
+        <group position={[0, 0.02, -0.14]} name="PhotoStripStandee">
           {/* Small stand slot holder (also great for 3D printing!) */}
           <mesh position={[0, 0.07, 0]} castShadow receiveShadow>
             <boxGeometry args={[1.18, 0.14, 0.24]} />
@@ -449,30 +449,30 @@ export function SnowGlobeScene({
 
         {/* HOLIDAY 3D FIGURINES with smooth elastic pop-in animation */}
         <AnimatedFigurineSlot active={globe.figurines.trees}>
-          <ChristmasTree position={[-1.46, 0.02, 0.18]} scale={0.78} />
-          <ChristmasTree position={[-0.78, 0.02, 1.05]} scale={1.0} />
-          <ChristmasTree position={[0.42, 0.02, -0.92]} scale={0.72} />
+          <ChristmasTree position={[-1.28, 0.02, 0.18]} scale={0.76} />
+          <ChristmasTree position={[-0.68, 0.02, 0.94]} scale={0.95} />
+          <ChristmasTree position={[0.42, 0.02, -0.84]} scale={0.7} />
         </AnimatedFigurineSlot>
         <AnimatedFigurineSlot active={globe.figurines.reindeer}>
-          <ReindeerFigurine position={[0.26, 0.02, 0.68]} rotation={[0, -0.35, 0]} />
+          <ReindeerFigurine position={[0.24, 0.02, 0.62]} rotation={[0, -0.35, 0]} />
         </AnimatedFigurineSlot>
         <AnimatedFigurineSlot active={globe.figurines.house}>
-          <WinterHouse position={[1.12, 0.02, -0.05]} rotation={[0, -0.45, 0]} />
+          <WinterHouse position={[1.0, 0.02, -0.04]} rotation={[0, -0.45, 0]} />
         </AnimatedFigurineSlot>
         <AnimatedFigurineSlot active={globe.figurines.penguin}>
-          <PenguinFigurine position={[1.08, 0.02, 0.92]} rotation={[0, -0.32, 0]} />
+          <PenguinFigurine position={[0.96, 0.02, 0.84]} rotation={[0, -0.32, 0]} />
         </AnimatedFigurineSlot>
         <AnimatedFigurineSlot active={globe.figurines.snowman}>
-          <SnowmanFigurine position={[1.64, 0.02, 0.56]} rotation={[0, -0.5, 0]} />
+          <SnowmanFigurine position={[1.42, 0.02, 0.48]} rotation={[0, -0.5, 0]} />
         </AnimatedFigurineSlot>
         <AnimatedFigurineSlot active={globe.figurines.candle}>
-          <CandleFigurine position={[0.68, 0.02, 1.38]} />
+          <CandleFigurine position={[0.6, 0.02, 1.24]} />
         </AnimatedFigurineSlot>
         <AnimatedFigurineSlot active={globe.figurines.gifts}>
-          <GiftPileFigurine position={[-0.08, 0.02, -1.28]} rotation={[0, 0.12, 0]} />
+          <GiftPileFigurine position={[-0.08, 0.02, -1.16]} rotation={[0, 0.12, 0]} />
         </AnimatedFigurineSlot>
         <AnimatedFigurineSlot active={globe.figurines.lantern}>
-          <LanternFigurine position={[-1.08, 0.02, -1.04]} />
+          <LanternFigurine position={[-0.96, 0.02, -0.94]} />
         </AnimatedFigurineSlot>
 
         {/* FALLING 3D SNOWFLAKES */}
@@ -496,7 +496,7 @@ export function SnowGlobeScene({
       </group>
 
       <ContactShadows
-        position={[0, -1.42, 0]}
+        position={[0, -1.62, 0]}
         opacity={0.42}
         scale={10}
         blur={2.2}
@@ -505,10 +505,10 @@ export function SnowGlobeScene({
 
       <OrbitControls
         ref={controlsRef}
-        target={[0, 0.42, 0]}
+        target={[0, 0.72, 0]}
         enablePan={false}
-        minDistance={5.4}
-        maxDistance={13.5}
+        minDistance={6.0}
+        maxDistance={14.5}
         minPolarAngle={Math.PI * 0.14}
         maxPolarAngle={Math.PI * 0.54}
         autoRotate={globe.autoRotate && forceSpinSpeed === 0 && !pauseAutoRotate}

@@ -223,7 +223,7 @@ export function SnowGlobeStep() {
             <Canvas
               shadows
               dpr={[1, 2]}
-              camera={{ position: [0, 2.5, 9.2], fov: 38 }}
+              camera={{ position: [0, 2.4, 9.8], fov: 38 }}
               gl={{ preserveDrawingBuffer: true, antialias: true, alpha: true }}
             >
               <SnowGlobeScene
