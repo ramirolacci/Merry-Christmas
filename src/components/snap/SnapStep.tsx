@@ -434,7 +434,14 @@ export function SnapStep() {
 
   return (
     <section className="grid flex-1 grid-cols-1 items-start gap-7 lg:grid-cols-12">
-      <video ref={videoRef} playsInline muted className="hidden" />
+      {/* Keep video rendered at 1x1 opacity-0 (never display:none) so iOS Safari decodes camera frames reliably */}
+      <video
+        ref={videoRef}
+        autoPlay
+        playsInline
+        muted
+        className="pointer-events-none absolute h-px w-px opacity-0"
+      />
       <input
         ref={fileInputRef}
         type="file"
