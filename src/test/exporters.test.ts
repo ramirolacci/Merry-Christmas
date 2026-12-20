@@ -57,4 +57,19 @@ describe('3D Exporters (.GLB & .STL)', () => {
     expect(webmFallback.extension).toBe('webm');
     expect(webmFallback.mimeType).toBe('video/webm;codecs=vp9');
   });
+
+  it('excludes hidden (toggled-off) figurines from STL export', async () => {
+    const groupWithHidden = createSampleGlobeGroup();
+    const hiddenMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.MeshStandardMaterial(),
+    );
+    hiddenMesh.visible = false;
+    groupWithHidden.add(hiddenMesh);
+
+    const groupClean = createSampleGlobeGroup();
+    const stlWithHidden = await exportGlobeToStl(groupWithHidden);
+    const stlClean = await exportGlobeToStl(groupClean);
+    expect(stlWithHidden.size).toBe(stlClean.size);
+  });
 });

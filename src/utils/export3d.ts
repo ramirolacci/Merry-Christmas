@@ -279,7 +279,7 @@ export async function exportGlobeToGlb(sourceGroup: THREE.Object3D): Promise<Blo
 
   const toRemove: THREE.Object3D[] = [];
   clone.traverse((child) => {
-    if (child.name === 'SnowParticles' || child instanceof THREE.Points) {
+    if (!child.visible || child.name === 'SnowParticles' || child instanceof THREE.Points) {
       toRemove.push(child);
     }
   });
@@ -319,7 +319,7 @@ export async function exportGlobeToStl(sourceGroup: THREE.Object3D): Promise<Blo
   const excludeNames = new Set(['GlassDome', 'BaseEngraving', 'SnowParticles']);
   const toRemove: THREE.Object3D[] = [];
   clone.traverse((child) => {
-    if (excludeNames.has(child.name) || child instanceof THREE.Points) {
+    if (!child.visible || excludeNames.has(child.name) || child instanceof THREE.Points) {
       toRemove.push(child);
     }
   });

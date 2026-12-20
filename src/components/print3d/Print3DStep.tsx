@@ -10,6 +10,7 @@ import {
   triggerBlobDownload,
 } from '../../utils/export3d';
 import { SnowGlobeScene } from '../snowglobe/SnowGlobeScene';
+import { WebGLErrorBoundary } from '../snowglobe/WebGLErrorBoundary';
 
 export function Print3DStep() {
   const { lang, t } = useTranslation();
@@ -67,14 +68,16 @@ export function Print3DStep() {
       <div className="flex flex-col lg:col-span-6">
         <div className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-festive-cream/10 bg-gradient-to-b from-pine-850/90 via-pine-900/95 to-pine-950 shadow-festive">
           <div className="min-h-[440px] w-full flex-1 cursor-grab active:cursor-grabbing">
-            <Canvas
-              shadows
-              dpr={[1, 2]}
-              camera={{ position: [0, 2.4, 9.8], fov: 38 }}
-              gl={{ preserveDrawingBuffer: true, antialias: true, alpha: true }}
-            >
-              <SnowGlobeScene exportGroupRef={exportGroupRef} />
-            </Canvas>
+            <WebGLErrorBoundary>
+              <Canvas
+                shadows
+                dpr={[1, 2]}
+                camera={{ position: [0, 2.4, 9.8], fov: 38 }}
+                gl={{ preserveDrawingBuffer: true, antialias: true, alpha: true }}
+              >
+                <SnowGlobeScene exportGroupRef={exportGroupRef} />
+              </Canvas>
+            </WebGLErrorBoundary>
           </div>
 
           {/* Clean single-line summary bar (replaces 4 dashboard metric boxes) */}

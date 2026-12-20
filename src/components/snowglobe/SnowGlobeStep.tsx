@@ -29,6 +29,7 @@ import {
 import { generateDemoPhotos } from '../../utils/demoPhotos';
 import { SnowGlobeScene } from './SnowGlobeScene';
 import { StoryPreviewModal } from './StoryPreviewModal';
+import { WebGLErrorBoundary } from './WebGLErrorBoundary';
 
 const FIGURINE_ITEMS: { key: keyof GlobeFigurines; icon: typeof Trees }[] = [
   { key: 'trees', icon: Trees },
@@ -220,19 +221,21 @@ export function SnowGlobeStep() {
               cleanView ? 'h-full' : 'min-h-[480px]'
             }`}
           >
-            <Canvas
-              shadows
-              dpr={[1, 2]}
-              camera={{ position: [0, 2.4, 9.8], fov: 38 }}
-              gl={{ preserveDrawingBuffer: true, antialias: true, alpha: true }}
-            >
-              <SnowGlobeScene
-                exportGroupRef={exportGroupRef}
-                snapToFrontRef={snapToFrontRef}
-                forceSpinSpeed={recordSpinSpeed}
-                pauseAutoRotate={previewModalMode !== null}
-              />
-            </Canvas>
+            <WebGLErrorBoundary>
+              <Canvas
+                shadows
+                dpr={[1, 2]}
+                camera={{ position: [0, 2.4, 9.8], fov: 38 }}
+                gl={{ preserveDrawingBuffer: true, antialias: true, alpha: true }}
+              >
+                <SnowGlobeScene
+                  exportGroupRef={exportGroupRef}
+                  snapToFrontRef={snapToFrontRef}
+                  forceSpinSpeed={recordSpinSpeed}
+                  pauseAutoRotate={previewModalMode !== null}
+                />
+              </Canvas>
+            </WebGLErrorBoundary>
           </div>
         </div>
       </div>
