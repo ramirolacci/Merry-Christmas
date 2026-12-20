@@ -22,14 +22,13 @@ import {
 import { GLOBE_BASE_COLORS } from '../../data/frames';
 import { useBoothStore, type GlobeFigurines } from '../../store/useBoothStore';
 import { useTranslation } from '../../i18n/useTranslation';
-import { triggerDownload } from '../../utils/canvasRender';
 import {
   generateStoryCardPng,
-  recordStoryVideo,
   shareOrDownloadFile,
 } from '../../utils/export3d';
 import { generateDemoPhotos } from '../../utils/demoPhotos';
 import { SnowGlobeScene } from './SnowGlobeScene';
+import { StoryPreviewModal } from './StoryPreviewModal';
 
 const FIGURINE_ITEMS: { key: keyof GlobeFigurines; icon: typeof Trees }[] = [
   { key: 'trees', icon: Trees },
@@ -60,11 +59,9 @@ export function SnowGlobeStep() {
   const canvasContainerRef = useRef<HTMLDivElement | null>(null);
   const exportGroupRef = useRef<THREE.Group | null>(null);
 
-  const [isRecording, setIsRecording] = useState(false);
-  const [recordSecondsLeft, setRecordSecondsLeft] = useState(10);
   const [recordSpinSpeed, setRecordSpinSpeed] = useState(0);
   const [cleanView, setCleanView] = useState(false);
-  const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
+  const [previewModalMode, setPreviewModalMode] = useState<'photo' | 'video' | null>(null);
   const [showSnowPopup, setShowSnowPopup] = useState(false);
   const snowPopupTimerRef = useRef<number | null>(null);
 
@@ -97,57 +94,16 @@ export function SnowGlobeStep() {
   const getWebglCanvas = (): HTMLCanvasElement | null =>
     canvasContainerRef.current?.querySelector('canvas') ?? null;
 
-  const handleStoryCard = () => {
-    const glCanvas = getWebglCanvas();
-    if (!glCanvas) return;
-    const dataUrl = generateStoryCardPng(glCanvas, caption, globe.showWatermark);
-    triggerDownload(dataUrl, `merry-globe-story-${Date.now()}.png`);
-  };
-
-  const handleRecordStoryVideo = async () => {
-    const glCanvas = getWebglCanvas();
-    if (!glCanvas || isRecording) return;
-
-    const durationSec = 10;
-    setIsRecording(true);
-    setRecordSecondsLeft(durationSec);
-    setRecordSpinSpeed((Math.PI * 2) / durationSec); // Smooth cinematic 360deg rotation over 10s
-    triggerShake();
-
-    const timer = window.setInterval(() => {
-      setRecordSecondsLeft((s) => Math.max(1, s - 1));
-    }, 1000);
-
-    try {
-      const { blob, extension } = await recordStoryVideo(glCanvas, {
-        caption,
-        showWatermark: globe.showWatermark,
-        durationMs: durationSec * 1000,
-      });
-      await shareOrDownloadFile(
-        blob,
-        `merry-globe-story-${Date.now()}.${extension}`,
-        'Merry Globe 3D',
-        caption || 'Happy Holidays 2026',
-      );
-    } catch {
-      setFeedbackMsg(
-        lang === 'es'
-          ? 'Tu navegador no soporta grabación directa. Usa Guardar foto o Vista limpia.'
-          : 'Your browser does not support video recording. Use Save photo or Clean view.',
-      );
-      setTimeout(() => setFeedbackMsg(null), 4500);
-    } finally {
-      window.clearInterval(timer);
-      setRecordSpinSpeed(0);
-      setIsRecording(false);
-    }
-  };
-
   const handleNativeSharePhoto = async () => {
     const glCanvas = getWebglCanvas();
     if (!glCanvas) return;
-    const dataUrl = generateStoryCardPng(glCanvas, caption, globe.showWatermark);
+    const dataUrl = generateStoryCardPng(glCanvas, {
+      caption,
+      lang,
+      showHeader: true,
+      showFooter: true,
+      showWatermark: globe.showWatermark,
+    });
     const res = await fetch(dataUrl);
     const blob = await res.blob();
     await shareOrDownloadFile(
@@ -273,18 +229,7 @@ export function SnowGlobeStep() {
               />
             </Canvas>
           </div>
-
-          {isRecording && (
-            <div className="absolute right-4 top-4 inline-flex items-center gap-2 rounded-lg bg-red-600/90 px-3 py-1.5 font-display text-xs font-bold text-white shadow">
-              <span className="h-2 w-2 animate-ping rounded-full bg-white" />
-              {t.globe.recording} ({recordSecondsLeft}s)
-            </div>
-          )}
         </div>
-
-        {!cleanView && feedbackMsg && (
-          <p className="mt-2 text-center text-xs font-medium text-amber-200">{feedbackMsg}</p>
-        )}
       </div>
 
       {/* RIGHT: Unified Editorial Customization & Export Panel */}
@@ -418,12 +363,12 @@ export function SnowGlobeStep() {
               </div>
             </div>
 
-            {/* Clean 2x2 Export & Primary Actions (zero technical jargon) */}
+            {/* Clean 2x2 Export & Primary Actions (opens 9:16 Story Preview Modal!) */}
             <div className="space-y-2.5 border-t border-festive-cream/10 pt-4">
               <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
-                  onClick={handleStoryCard}
+                  onClick={() => setPreviewModalMode('photo')}
                   className="inline-flex items-center justify-center gap-2 rounded-lg bg-pine-700/80 px-3 py-2.5 text-xs font-semibold text-festive-cream transition hover:bg-pine-600/90 sm:text-sm"
                 >
                   <Camera className="h-4 w-4 shrink-0 text-festive-gold" />
@@ -443,16 +388,11 @@ export function SnowGlobeStep() {
               <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
-                  disabled={isRecording}
-                  onClick={handleRecordStoryVideo}
-                  className="flex items-center justify-center gap-2 rounded-lg bg-festive-red px-3 py-3 font-display text-xs font-bold text-festive-cream transition hover:bg-[#a62229] disabled:opacity-60 sm:text-sm"
+                  onClick={() => setPreviewModalMode('video')}
+                  className="flex items-center justify-center gap-2 rounded-lg bg-festive-red px-3 py-3 font-display text-xs font-bold text-festive-cream transition hover:bg-[#a62229] sm:text-sm"
                 >
                   <Video className="h-4 w-4 text-festive-gold" />
-                  <span>
-                    {isRecording
-                      ? `${t.globe.recording} (${recordSecondsLeft}s)`
-                      : t.globe.recordVideo}
-                  </span>
+                  <span>{t.globe.recordVideo}</span>
                 </button>
 
                 <button
@@ -467,6 +407,19 @@ export function SnowGlobeStep() {
             </div>
           </div>
         </aside>
+      )}
+
+      {/* 9:16 Story Preview Modal (Photo & Video with optional text toggles) */}
+      {previewModalMode && (
+        <StoryPreviewModal
+          mode={previewModalMode}
+          lang={lang}
+          caption={caption}
+          getWebglCanvas={getWebglCanvas}
+          onStartVideoSpin={setRecordSpinSpeed}
+          onTriggerShake={triggerShake}
+          onClose={() => setPreviewModalMode(null)}
+        />
       )}
     </section>
   );

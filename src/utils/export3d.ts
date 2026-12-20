@@ -1,9 +1,19 @@
 import * as THREE from 'three';
+import type { Language } from '../i18n/translations';
 
 export interface RecordedVideoResult {
   blob: Blob;
   extension: 'mp4' | 'webm';
   mimeType: string;
+}
+
+export interface StoryRenderOptions {
+  caption: string;
+  lang: Language;
+  showHeader?: boolean;
+  showFooter?: boolean;
+  showWatermark?: boolean;
+  durationMs?: number;
 }
 
 /**
@@ -41,16 +51,23 @@ export function selectBestVideoMimeType(
 
 /**
  * Draws a 9:16 festive Instagram Stories / TikTok frame onto a 2D canvas.
+ * Fully respects the selected UI language (ES/EN) and optional header/footer toggles.
  */
 function drawStoryFrame(
   ctx: CanvasRenderingContext2D,
   w: number,
   h: number,
   glCanvas: HTMLCanvasElement,
-  caption: string,
-  showWatermark: boolean,
+  opts: StoryRenderOptions,
   timeSec = 0,
 ) {
+  const {
+    caption,
+    lang,
+    showHeader = true,
+    showFooter = true,
+    showWatermark = true,
+  } = opts;
   const s = w / 1080;
 
   // Rich radial emerald night background
@@ -66,33 +83,36 @@ function drawStoryFrame(
     const sx = ((((i * 197 + 43) % 100) / 100) * w + Math.sin(timeSec + i) * 10 * s + w) % w;
     const sy = ((((i * 271 + 89) % 100) / 100) * h + timeSec * (28 + (i % 4) * 12) * s) % h;
     const r = (2 + (i % 5) * 1.4) * s;
-    ctx.fillStyle = i % 4 === 0 ? 'rgba(250, 204, 21, 0.48)' : 'rgba(255, 255, 255, 0.45)';
+    ctx.fillStyle = i % 4 === 0 ? 'rgba(236, 196, 77, 0.48)' : 'rgba(255, 255, 255, 0.45)';
     ctx.beginPath();
     ctx.arc(sx, sy, r, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Subtle gold inner border frame
-  ctx.strokeStyle = 'rgba(250, 204, 21, 0.38)';
-  ctx.lineWidth = Math.max(2, 4 * s);
-  ctx.beginPath();
-  ctx.roundRect(42 * s, 42 * s, w - 84 * s, h - 84 * s, 44 * s);
-  ctx.stroke();
+  // Optional gold border frame + header
+  if (showHeader) {
+    ctx.strokeStyle = 'rgba(236, 196, 77, 0.38)';
+    ctx.lineWidth = Math.max(2, 4 * s);
+    ctx.beginPath();
+    ctx.roundRect(42 * s, 42 * s, w - 84 * s, h - 84 * s, 44 * s);
+    ctx.stroke();
 
-  // Top Header
-  ctx.fillStyle = '#fefce8';
-  ctx.font = `400 ${84 * s}px "Berkshire Swash", Georgia, serif`;
-  ctx.textAlign = 'center';
-  ctx.fillText('Merry Globe', w * 0.5, 195 * s);
+    ctx.fillStyle = '#f7f3e3';
+    ctx.font = `400 ${84 * s}px "Berkshire Swash", Georgia, serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText('Merry Globe', w * 0.5, 195 * s);
 
-  ctx.fillStyle = '#facc15';
-  ctx.font = `600 ${28 * s}px "Fredoka", sans-serif`;
-  ctx.fillText('✦  MY 3D HOLIDAY SNOW GLOBE  ✦', w * 0.5, 256 * s);
+    ctx.fillStyle = '#ecc44d';
+    ctx.font = `600 ${28 * s}px "Fredoka", sans-serif`;
+    const subtitle =
+      lang === 'es' ? '✦  MI ESFERA NAVIDEÑA 3D  ✦' : '✦  MY 3D HOLIDAY SNOW GLOBE  ✦';
+    ctx.fillText(subtitle, w * 0.5, 256 * s);
+  }
 
-  // Draw the WebGL 3D Snow Globe centered with aspect preserved
+  // Draw the WebGL 3D Snow Globe centered (expands gracefully when texts are turned off!)
   const aspect = glCanvas.width / (glCanvas.height || 1);
-  const maxW = w * 0.92;
-  const maxH = h * 0.58;
+  const maxW = w * (showHeader || showFooter ? 0.92 : 0.98);
+  const maxH = h * (showHeader || showFooter ? 0.58 : 0.72);
   let drawW = maxW;
   let drawH = drawW / aspect;
   if (drawH > maxH) {
@@ -100,18 +120,26 @@ function drawStoryFrame(
     drawW = drawH * aspect;
   }
   const drawX = (w - drawW) * 0.5;
-  const drawY = (h - drawH) * 0.5 - 10 * s;
+  const verticalOffset = showHeader && !showFooter ? 55 * s : !showHeader && showFooter ? -55 * s : -10 * s;
+  const drawY = (h - drawH) * 0.5 + verticalOffset;
   ctx.drawImage(glCanvas, drawX, drawY, drawW, drawH);
 
-  // Caption footer
-  ctx.fillStyle = '#facc15';
-  ctx.font = `400 ${66 * s}px "Berkshire Swash", Georgia, serif`;
-  ctx.fillText(caption.trim() || 'Happy Holidays 2026', w * 0.5, h - 255 * s, w - 160 * s);
+  // Optional localized footer caption & Merry Globe badge
+  if (showFooter) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ecc44d';
+    ctx.font = `400 ${66 * s}px "Berkshire Swash", Georgia, serif`;
+    ctx.fillText(caption.trim() || 'Happy Holidays 2026', w * 0.5, h - 255 * s, w - 160 * s);
 
-  if (showWatermark) {
-    ctx.fillStyle = 'rgba(254, 252, 232, 0.72)';
-    ctx.font = `600 ${28 * s}px "DM Sans", sans-serif`;
-    ctx.fillText('Create yours at Merry Globe ❄️', w * 0.5, h - 140 * s);
+    if (showWatermark) {
+      ctx.fillStyle = 'rgba(247, 243, 227, 0.74)';
+      ctx.font = `600 ${28 * s}px "DM Sans", sans-serif`;
+      const footerCta =
+        lang === 'es'
+          ? 'Crea la tuya en Merry Globe ❄️'
+          : 'Create yours at Merry Globe ❄️';
+      ctx.fillText(footerCta, w * 0.5, h - 140 * s);
+    }
   }
 }
 
@@ -120,8 +148,7 @@ function drawStoryFrame(
  */
 export function generateStoryCardPng(
   glCanvas: HTMLCanvasElement,
-  caption: string,
-  showWatermark: boolean,
+  opts: StoryRenderOptions,
 ): string {
   const canvas = document.createElement('canvas');
   canvas.width = 1080;
@@ -129,7 +156,7 @@ export function generateStoryCardPng(
   const ctx = canvas.getContext('2d');
   if (!ctx) return glCanvas.toDataURL('image/png');
 
-  drawStoryFrame(ctx, canvas.width, canvas.height, glCanvas, caption, showWatermark, 0);
+  drawStoryFrame(ctx, canvas.width, canvas.height, glCanvas, opts, 0);
   return canvas.toDataURL('image/png');
 }
 
@@ -139,13 +166,9 @@ export function generateStoryCardPng(
  */
 export function recordStoryVideo(
   glCanvas: HTMLCanvasElement,
-  options: {
-    caption: string;
-    showWatermark: boolean;
-    durationMs?: number;
-  },
+  opts: StoryRenderOptions,
 ): Promise<RecordedVideoResult> {
-  const { caption, showWatermark, durationMs = 5000 } = options;
+  const durationMs = opts.durationMs ?? 10000;
 
   return new Promise((resolve, reject) => {
     if (typeof MediaRecorder === 'undefined') {
@@ -170,15 +193,7 @@ export function recordStoryVideo(
     const drawLoop = (now: number) => {
       if (!recording) return;
       const elapsedSec = (now - startTime) / 1000;
-      drawStoryFrame(
-        ctx,
-        recCanvas.width,
-        recCanvas.height,
-        glCanvas,
-        caption,
-        showWatermark,
-        elapsedSec,
-      );
+      drawStoryFrame(ctx, recCanvas.width, recCanvas.height, glCanvas, opts, elapsedSec);
       rafId = requestAnimationFrame(drawLoop);
     };
     rafId = requestAnimationFrame(drawLoop);
@@ -241,7 +256,6 @@ export async function shareOrDownloadFile(
         return 'shared';
       }
     } catch (err) {
-      // If user explicitly aborted the share sheet, don't force an unwanted download
       if (err instanceof DOMException && err.name === 'AbortError') {
         return 'shared';
       }
@@ -254,7 +268,6 @@ export async function shareOrDownloadFile(
 
 /**
  * Exports the full colored & textured 3D Snow Globe as a binary .GLB file.
- * Excludes particle points so standard 3D viewers and AR apps open it cleanly.
  */
 export async function exportGlobeToGlb(sourceGroup: THREE.Object3D): Promise<Blob> {
   const { GLTFExporter } = await import('three/examples/jsm/exporters/GLTFExporter.js');
@@ -290,8 +303,7 @@ export async function exportGlobeToGlb(sourceGroup: THREE.Object3D): Promise<Blo
 }
 
 /**
- * Exports a solid, slicer-ready .STL mesh scaled to ~100 mm base diameter
- * (excludes glass dome, thin engraving cylinder, and floating snow particles).
+ * Exports a solid, slicer-ready .STL mesh scaled to ~100 mm base diameter.
  */
 export async function exportGlobeToStl(sourceGroup: THREE.Object3D): Promise<Blob> {
   const { STLExporter } = await import('three/examples/jsm/exporters/STLExporter.js');
@@ -301,7 +313,6 @@ export async function exportGlobeToStl(sourceGroup: THREE.Object3D): Promise<Blo
   const clone = sourceGroup.clone(true);
   clone.rotation.set(0, 0, 0);
   clone.position.set(0, 0, 0);
-  // Base diameter in Three units is ~5.72 -> scale by 17.5 => ~100 mm real-world print diameter
   clone.scale.setScalar(17.5);
   clone.updateMatrixWorld(true);
 

@@ -24,7 +24,7 @@ import {
 import { SnowGlobeScene } from '../snowglobe/SnowGlobeScene';
 
 export function Print3DStep() {
-  const { t } = useTranslation();
+  const { lang, t } = useTranslation();
 
   const photos = useBoothStore((s) => s.photos);
   const frameId = useBoothStore((s) => s.frameId);
@@ -85,7 +85,13 @@ export function Print3DStep() {
   const handleExportStory = () => {
     const glCanvas = canvasContainerRef.current?.querySelector('canvas');
     if (!glCanvas) return;
-    const dataUrl = generateStoryCardPng(glCanvas, caption, globe.showWatermark);
+    const dataUrl = generateStoryCardPng(glCanvas, {
+      caption,
+      lang,
+      showHeader: true,
+      showFooter: true,
+      showWatermark: globe.showWatermark,
+    });
     triggerDownload(dataUrl, `merry-globe-story-${Date.now()}.png`);
   };
 
