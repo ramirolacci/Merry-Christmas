@@ -142,7 +142,7 @@ export const useBoothStore = create<BoothState>((set) => ({
   ],
   backdrops: ['winter-village', 'cozy-red', 'northern-lights', 'pine-bokeh'],
   selectedSlot: 0,
-  aiSegmentationEnabled: true,
+  aiSegmentationEnabled: false,
   mirrorCamera: true,
 
   frameId: 'candy',
