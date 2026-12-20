@@ -329,15 +329,15 @@ export function SnowGlobeScene({
   useEffect(() => {
     if (!snapToFrontRef) return;
     snapToFrontRef.current = () => {
-      camera.position.set(0, 2.4, 9.8);
-      camera.lookAt(0, 0.72, 0);
+      camera.position.set(0, 2.35, 10.1);
+      camera.lookAt(0, 0.58, 0);
       if (controlsRef.current) {
-        controlsRef.current.target.set(0, 0.72, 0);
+        controlsRef.current.target.set(0, 0.58, 0);
         controlsRef.current.update();
       }
       if (rootGroupRef.current) {
         rootGroupRef.current.rotation.set(0, 0, 0);
-        rootGroupRef.current.position.set(0, -0.72, 0);
+        rootGroupRef.current.position.set(0, -0.52, 0);
       }
       gl.render(scene, camera);
     };
@@ -398,7 +398,7 @@ export function SnowGlobeScene({
       <directionalLight position={[-5, 3, -4]} intensity={0.55} color="#bae6fd" />
       <pointLight position={[1.2, 1.0, 1.5]} intensity={0.65} color="#fde68a" distance={5} />
 
-      <group ref={rootGroupRef} position={[0, -0.72, 0]} name="MerrySnowGlobe">
+      <group ref={rootGroupRef} position={[0, -0.52, 0]} name="MerrySnowGlobe">
         {/* SCULPTED PEDESTAL BASE (proportionally narrower than the glass dome) */}
         <group name="GlobeBase">
           <mesh position={[0, -0.44, 0]} castShadow receiveShadow>
@@ -497,7 +497,7 @@ export function SnowGlobeScene({
       </group>
 
       <ContactShadows
-        position={[0, -1.62, 0]}
+        position={[0, -1.42, 0]}
         opacity={0.42}
         scale={10}
         blur={2.2}
@@ -506,7 +506,7 @@ export function SnowGlobeScene({
 
       <OrbitControls
         ref={controlsRef}
-        target={[0, 0.72, 0]}
+        target={[0, 0.58, 0]}
         enablePan={false}
         minDistance={6.0}
         maxDistance={14.5}
