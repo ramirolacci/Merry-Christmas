@@ -58,6 +58,7 @@ export function SnowGlobeStep() {
 
   const canvasContainerRef = useRef<HTMLDivElement | null>(null);
   const exportGroupRef = useRef<THREE.Group | null>(null);
+  const snapToFrontRef = useRef<(() => void) | null>(null);
 
   const [recordSpinSpeed, setRecordSpinSpeed] = useState(0);
   const [cleanView, setCleanView] = useState(false);
@@ -95,14 +96,16 @@ export function SnowGlobeStep() {
     canvasContainerRef.current?.querySelector('canvas') ?? null;
 
   const handleNativeSharePhoto = async () => {
+    snapToFrontRef.current?.();
     const glCanvas = getWebglCanvas();
     if (!glCanvas) return;
     const dataUrl = generateStoryCardPng(glCanvas, {
       caption,
       lang,
-      showHeader: true,
-      showFooter: true,
-      showWatermark: globe.showWatermark,
+      showTitle: true,
+      showSubtitle: true,
+      showBorder: true,
+      showWatermark: true,
     });
     const res = await fetch(dataUrl);
     const blob = await res.blob();
@@ -225,7 +228,9 @@ export function SnowGlobeStep() {
             >
               <SnowGlobeScene
                 exportGroupRef={exportGroupRef}
+                snapToFrontRef={snapToFrontRef}
                 forceSpinSpeed={recordSpinSpeed}
+                pauseAutoRotate={previewModalMode !== null}
               />
             </Canvas>
           </div>
@@ -409,13 +414,14 @@ export function SnowGlobeStep() {
         </aside>
       )}
 
-      {/* 9:16 Story Preview Modal (Photo & Video with optional text toggles) */}
+      {/* 9:16 Story Preview Modal (Photo & Video with individual text/border toggles) */}
       {previewModalMode && (
         <StoryPreviewModal
           mode={previewModalMode}
           lang={lang}
           caption={caption}
           getWebglCanvas={getWebglCanvas}
+          onSnapToFront={() => snapToFrontRef.current?.()}
           onStartVideoSpin={setRecordSpinSpeed}
           onTriggerShake={triggerShake}
           onClose={() => setPreviewModalMode(null)}

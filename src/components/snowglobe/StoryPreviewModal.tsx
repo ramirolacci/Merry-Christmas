@@ -14,6 +14,7 @@ interface StoryPreviewModalProps {
   lang: Language;
   caption: string;
   getWebglCanvas: () => HTMLCanvasElement | null;
+  onSnapToFront: () => void;
   onStartVideoSpin: (spinSpeed: number) => void;
   onTriggerShake: () => void;
   onClose: () => void;
@@ -24,12 +25,15 @@ export function StoryPreviewModal({
   lang,
   caption,
   getWebglCanvas,
+  onSnapToFront,
   onStartVideoSpin,
   onTriggerShake,
   onClose,
 }: StoryPreviewModalProps) {
-  const [showHeader, setShowHeader] = useState(true);
-  const [showFooter, setShowFooter] = useState(true);
+  const [showTitle, setShowTitle] = useState(true);
+  const [showSubtitle, setShowSubtitle] = useState(true);
+  const [showBorder, setShowBorder] = useState(true);
+  const [showWatermark, setShowWatermark] = useState(true);
 
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
   const [isRecording, setIsRecording] = useState(false);
@@ -38,7 +42,6 @@ export function StoryPreviewModal({
   const [videoPreviewUrl, setVideoPreviewUrl] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Close with ESC (when not actively recording)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !isRecording) onClose();
@@ -47,37 +50,43 @@ export function StoryPreviewModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isRecording, onClose]);
 
-  // Regenerate live 9:16 preview immediately whenever text toggles change
+  // Always snap globe dead-center front before capturing the live 9:16 preview!
   useEffect(() => {
+    onSnapToFront();
     const glCanvas = getWebglCanvas();
     if (!glCanvas) return;
     const url = generateStoryCardPng(glCanvas, {
       caption,
       lang,
-      showHeader,
-      showFooter,
-      showWatermark: showFooter,
+      showTitle,
+      showSubtitle,
+      showBorder,
+      showWatermark,
     });
     setPhotoPreviewUrl(url);
-  }, [getWebglCanvas, caption, lang, showHeader, showFooter]);
+  }, [onSnapToFront, getWebglCanvas, caption, lang, showTitle, showSubtitle, showBorder, showWatermark]);
 
-  // Clean up object URL on unmount or re-record
   useEffect(() => {
     return () => {
       if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
     };
   }, [videoPreviewUrl]);
 
-  const handleRecordVideo = async () => {
-    const glCanvas = getWebglCanvas();
-    if (!glCanvas || isRecording) return;
-
-    setErrorMsg(null);
+  const invalidateRecordedVideo = () => {
     if (videoPreviewUrl) {
       URL.revokeObjectURL(videoPreviewUrl);
       setVideoPreviewUrl(null);
       setVideoResult(null);
     }
+  };
+
+  const handleRecordVideo = async () => {
+    const glCanvas = getWebglCanvas();
+    if (!glCanvas || isRecording) return;
+
+    setErrorMsg(null);
+    invalidateRecordedVideo();
+    onSnapToFront();
 
     const durationSec = 10;
     setIsRecording(true);
@@ -93,9 +102,10 @@ export function StoryPreviewModal({
       const result = await recordStoryVideo(glCanvas, {
         caption,
         lang,
-        showHeader,
-        showFooter,
-        showWatermark: showFooter,
+        showTitle,
+        showSubtitle,
+        showBorder,
+        showWatermark,
         durationMs: durationSec * 1000,
       });
       setVideoResult(result);
@@ -152,6 +162,41 @@ export function StoryPreviewModal({
 
   const isEs = lang === 'es';
 
+  const toggles = [
+    {
+      label: isEs ? 'Título "Merry Globe"' : '"Merry Globe" title',
+      checked: showTitle,
+      toggle: () => {
+        setShowTitle((v) => !v);
+        invalidateRecordedVideo();
+      },
+    },
+    {
+      label: isEs ? 'Subtítulo navideño' : 'Holiday subtitle',
+      checked: showSubtitle,
+      toggle: () => {
+        setShowSubtitle((v) => !v);
+        invalidateRecordedVideo();
+      },
+    },
+    {
+      label: isEs ? 'Marco dorado' : 'Gold border frame',
+      checked: showBorder,
+      toggle: () => {
+        setShowBorder((v) => !v);
+        invalidateRecordedVideo();
+      },
+    },
+    {
+      label: isEs ? 'Firma inferior' : 'Bottom badge',
+      checked: showWatermark,
+      toggle: () => {
+        setShowWatermark((v) => !v);
+        invalidateRecordedVideo();
+      },
+    },
+  ];
+
   return (
     <div
       role="dialog"
@@ -159,7 +204,6 @@ export function StoryPreviewModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-pine-950/80 p-4 backdrop-blur-sm"
     >
       <div className="studio-surface relative grid w-full max-w-3xl grid-cols-1 overflow-hidden rounded-2xl md:grid-cols-12">
-        {/* Close button */}
         <button
           type="button"
           disabled={isRecording}
@@ -170,7 +214,7 @@ export function StoryPreviewModal({
           <X className="h-5 w-5" />
         </button>
 
-        {/* LEFT: Live 9:16 Story Preview Frame */}
+        {/* LEFT: Live 9:16 Front-Facing Preview Frame */}
         <div className="flex items-center justify-center bg-pine-950/70 p-6 md:col-span-6">
           <div className="relative aspect-[9/16] w-full max-w-[260px] overflow-hidden rounded-xl border border-festive-cream/15 bg-pine-950 shadow-2xl">
             {mode === 'video' && videoPreviewUrl ? (
@@ -208,7 +252,7 @@ export function StoryPreviewModal({
           </div>
         </div>
 
-        {/* RIGHT: Optional Text Toggles + Export Actions */}
+        {/* RIGHT: 4 Individual Switches + Export Actions */}
         <div className="flex flex-col justify-between p-6 md:col-span-6">
           <div>
             <h3 className="font-festive text-2xl text-festive-cream">
@@ -222,79 +266,43 @@ export function StoryPreviewModal({
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-festive-cream/65">
               {isEs
-                ? 'Elige si quieres incluir los textos decorativos o dejar la esfera limpia para personalizar tu Historia en Instagram.'
-                : 'Choose whether to include festive titles or keep the globe clean to style your own Instagram Story.'}
+                ? 'Activa o desactiva cada elemento libremente antes de descargar o subir a tu Historia.'
+                : 'Toggle each element individually before downloading or sharing to your Story.'}
             </p>
 
-            {/* Optional Text Switches */}
-            <div className="mt-6 space-y-4 border-y border-festive-cream/10 py-4">
-              <button
-                type="button"
-                role="switch"
-                disabled={isRecording}
-                aria-checked={showHeader}
-                onClick={() => {
-                  setShowHeader((v) => !v);
-                  if (videoPreviewUrl) {
-                    URL.revokeObjectURL(videoPreviewUrl);
-                    setVideoPreviewUrl(null);
-                    setVideoResult(null);
-                  }
-                }}
-                className="flex w-full items-center justify-between text-xs font-medium text-festive-cream/90 focus:outline-none disabled:opacity-50"
-              >
-                <span>{isEs ? 'Mostrar título y marco dorado' : 'Show title & gold frame'}</span>
-                <span
-                  className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-                    showHeader ? 'bg-festive-gold' : 'bg-pine-950 ring-1 ring-white/15'
-                  }`}
+            {/* 4 Individual Switches */}
+            <div className="mt-5 space-y-3.5 border-y border-festive-cream/10 py-4">
+              {toggles.map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  role="switch"
+                  disabled={isRecording}
+                  aria-checked={item.checked}
+                  onClick={item.toggle}
+                  className="flex w-full items-center justify-between text-xs font-medium text-festive-cream/90 focus:outline-none disabled:opacity-50"
                 >
+                  <span>{item.label}</span>
                   <span
-                    className={`inline-block h-3.5 w-3.5 transform rounded-full transition-transform ${
-                      showHeader
-                        ? 'translate-x-4 bg-pine-950'
-                        : 'translate-x-1 bg-festive-cream/65'
+                    className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
+                      item.checked ? 'bg-festive-gold' : 'bg-pine-950 ring-1 ring-white/15'
                     }`}
-                  />
-                </span>
-              </button>
-
-              <button
-                type="button"
-                role="switch"
-                disabled={isRecording}
-                aria-checked={showFooter}
-                onClick={() => {
-                  setShowFooter((v) => !v);
-                  if (videoPreviewUrl) {
-                    URL.revokeObjectURL(videoPreviewUrl);
-                    setVideoPreviewUrl(null);
-                    setVideoResult(null);
-                  }
-                }}
-                className="flex w-full items-center justify-between text-xs font-medium text-festive-cream/90 focus:outline-none disabled:opacity-50"
-              >
-                <span>{isEs ? 'Mostrar dedicatoria inferior' : 'Show bottom caption'}</span>
-                <span
-                  className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-                    showFooter ? 'bg-festive-gold' : 'bg-pine-950 ring-1 ring-white/15'
-                  }`}
-                >
-                  <span
-                    className={`inline-block h-3.5 w-3.5 transform rounded-full transition-transform ${
-                      showFooter
-                        ? 'translate-x-4 bg-pine-950'
-                        : 'translate-x-1 bg-festive-cream/65'
-                    }`}
-                  />
-                </span>
-              </button>
+                  >
+                    <span
+                      className={`inline-block h-3.5 w-3.5 transform rounded-full transition-transform ${
+                        item.checked
+                          ? 'translate-x-4 bg-pine-950'
+                          : 'translate-x-1 bg-festive-cream/65'
+                      }`}
+                    />
+                  </span>
+                </button>
+              ))}
             </div>
 
             {errorMsg && <p className="mt-3 text-xs text-amber-200">{errorMsg}</p>}
           </div>
 
-          {/* Action Buttons */}
           <div className="mt-6 space-y-2.5">
             {mode === 'video' && !videoResult ? (
               <button

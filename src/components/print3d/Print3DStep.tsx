@@ -88,9 +88,10 @@ export function Print3DStep() {
     const dataUrl = generateStoryCardPng(glCanvas, {
       caption,
       lang,
-      showHeader: true,
-      showFooter: true,
-      showWatermark: globe.showWatermark,
+      showTitle: true,
+      showSubtitle: true,
+      showBorder: true,
+      showWatermark: true,
     });
     triggerDownload(dataUrl, `merry-globe-story-${Date.now()}.png`);
   };

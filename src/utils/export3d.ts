@@ -10,8 +10,9 @@ export interface RecordedVideoResult {
 export interface StoryRenderOptions {
   caption: string;
   lang: Language;
-  showHeader?: boolean;
-  showFooter?: boolean;
+  showTitle?: boolean;
+  showSubtitle?: boolean;
+  showBorder?: boolean;
   showWatermark?: boolean;
   durationMs?: number;
 }
@@ -62,10 +63,10 @@ function drawStoryFrame(
   timeSec = 0,
 ) {
   const {
-    caption,
     lang,
-    showHeader = true,
-    showFooter = true,
+    showTitle = true,
+    showSubtitle = true,
+    showBorder = true,
     showWatermark = true,
   } = opts;
   const s = w / 1080;
@@ -89,30 +90,35 @@ function drawStoryFrame(
     ctx.fill();
   }
 
-  // Optional gold border frame + header
-  if (showHeader) {
+  // Optional gold border frame
+  if (showBorder) {
     ctx.strokeStyle = 'rgba(236, 196, 77, 0.38)';
     ctx.lineWidth = Math.max(2, 4 * s);
     ctx.beginPath();
     ctx.roundRect(42 * s, 42 * s, w - 84 * s, h - 84 * s, 44 * s);
     ctx.stroke();
+  }
 
+  // Optional top title ("Merry Globe") and subtitle
+  ctx.textAlign = 'center';
+  if (showTitle) {
     ctx.fillStyle = '#f7f3e3';
     ctx.font = `400 ${84 * s}px "Berkshire Swash", Georgia, serif`;
-    ctx.textAlign = 'center';
     ctx.fillText('Merry Globe', w * 0.5, 195 * s);
-
+  }
+  if (showSubtitle) {
     ctx.fillStyle = '#ecc44d';
     ctx.font = `600 ${28 * s}px "Fredoka", sans-serif`;
     const subtitle =
       lang === 'es' ? '✦  MI ESFERA NAVIDEÑA 3D  ✦' : '✦  MY 3D HOLIDAY SNOW GLOBE  ✦';
-    ctx.fillText(subtitle, w * 0.5, 256 * s);
+    ctx.fillText(subtitle, w * 0.5, showTitle ? 256 * s : 210 * s);
   }
 
-  // Draw the WebGL 3D Snow Globe centered (expands gracefully when texts are turned off!)
+  // Draw the WebGL 3D Snow Globe centered (expands cleanly when header texts are off)
+  const hasTopText = showTitle || showSubtitle;
   const aspect = glCanvas.width / (glCanvas.height || 1);
-  const maxW = w * (showHeader || showFooter ? 0.92 : 0.98);
-  const maxH = h * (showHeader || showFooter ? 0.58 : 0.72);
+  const maxW = w * (hasTopText ? 0.94 : 0.98);
+  const maxH = h * (hasTopText ? 0.64 : 0.72);
   let drawW = maxW;
   let drawH = drawW / aspect;
   if (drawH > maxH) {
@@ -120,26 +126,20 @@ function drawStoryFrame(
     drawW = drawH * aspect;
   }
   const drawX = (w - drawW) * 0.5;
-  const verticalOffset = showHeader && !showFooter ? 55 * s : !showHeader && showFooter ? -55 * s : -10 * s;
+  const verticalOffset = hasTopText && !showWatermark ? 48 * s : !hasTopText && showWatermark ? -32 * s : 12 * s;
   const drawY = (h - drawH) * 0.5 + verticalOffset;
   ctx.drawImage(glCanvas, drawX, drawY, drawW, drawH);
 
-  // Optional localized footer caption & Merry Globe badge
-  if (showFooter) {
+  // Optional localized bottom Merry Globe CTA (no redundant Happy Holidays 2026 — already on 3D base!)
+  if (showWatermark) {
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#ecc44d';
-    ctx.font = `400 ${66 * s}px "Berkshire Swash", Georgia, serif`;
-    ctx.fillText(caption.trim() || 'Happy Holidays 2026', w * 0.5, h - 255 * s, w - 160 * s);
-
-    if (showWatermark) {
-      ctx.fillStyle = 'rgba(247, 243, 227, 0.74)';
-      ctx.font = `600 ${28 * s}px "DM Sans", sans-serif`;
-      const footerCta =
-        lang === 'es'
-          ? 'Crea la tuya en Merry Globe ❄️'
-          : 'Create yours at Merry Globe ❄️';
-      ctx.fillText(footerCta, w * 0.5, h - 140 * s);
-    }
+    ctx.fillStyle = 'rgba(247, 243, 227, 0.78)';
+    ctx.font = `600 ${28 * s}px "DM Sans", sans-serif`;
+    const footerCta =
+      lang === 'es'
+        ? 'Crea la tuya en Merry Globe ❄️'
+        : 'Create yours at Merry Globe ❄️';
+    ctx.fillText(footerCta, w * 0.5, h - 138 * s);
   }
 }
 

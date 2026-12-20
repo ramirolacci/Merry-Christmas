@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useEffect, useMemo, useRef, type ComponentRef, type ReactNode } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, ContactShadows } from '@react-three/drei';
 import * as THREE from 'three';
 import { GLOBE_BASE_COLORS } from '../../data/frames';
@@ -243,10 +243,19 @@ function AnimatedFigurineSlot({
 
 interface SnowGlobeSceneProps {
   exportGroupRef?: React.MutableRefObject<THREE.Group | null>;
+  snapToFrontRef?: React.MutableRefObject<(() => void) | null>;
   forceSpinSpeed?: number;
+  pauseAutoRotate?: boolean;
 }
 
-export function SnowGlobeScene({ exportGroupRef, forceSpinSpeed = 0 }: SnowGlobeSceneProps) {
+export function SnowGlobeScene({
+  exportGroupRef,
+  snapToFrontRef,
+  forceSpinSpeed = 0,
+  pauseAutoRotate = false,
+}: SnowGlobeSceneProps) {
+  const { camera, gl, scene } = useThree();
+  const controlsRef = useRef<ComponentRef<typeof OrbitControls> | null>(null);
   const photos = useBoothStore((s) => s.photos);
   const frameId = useBoothStore((s) => s.frameId);
   const caption = useBoothStore((s) => s.caption);
@@ -309,12 +318,32 @@ export function SnowGlobeScene({ exportGroupRef, forceSpinSpeed = 0 }: SnowGlobe
   const engravingTexture = useMemo(() => createEngravingTexture(caption), [caption]);
   useEffect(() => () => engravingTexture.dispose(), [engravingTexture]);
 
-  // Sync exported group ref
+  // Sync exported group ref and front-view snap helper
   useEffect(() => {
     if (exportGroupRef) {
       exportGroupRef.current = rootGroupRef.current;
     }
   }, [exportGroupRef]);
+
+  useEffect(() => {
+    if (!snapToFrontRef) return;
+    snapToFrontRef.current = () => {
+      camera.position.set(0, 2.5, 9.2);
+      camera.lookAt(0, 0.42, 0);
+      if (controlsRef.current) {
+        controlsRef.current.target.set(0, 0.42, 0);
+        controlsRef.current.update();
+      }
+      if (rootGroupRef.current) {
+        rootGroupRef.current.rotation.set(0, 0, 0);
+        rootGroupRef.current.position.set(0, -0.55, 0);
+      }
+      gl.render(scene, camera);
+    };
+    return () => {
+      snapToFrontRef.current = null;
+    };
+  }, [snapToFrontRef, camera, gl, scene]);
 
   // Animate gentle glass-globe sway + smooth recording spin
   useFrame(({ clock }, delta) => {
@@ -475,13 +504,14 @@ export function SnowGlobeScene({ exportGroupRef, forceSpinSpeed = 0 }: SnowGlobe
       />
 
       <OrbitControls
+        ref={controlsRef}
         target={[0, 0.42, 0]}
         enablePan={false}
         minDistance={5.4}
         maxDistance={13.5}
         minPolarAngle={Math.PI * 0.14}
         maxPolarAngle={Math.PI * 0.54}
-        autoRotate={globe.autoRotate && forceSpinSpeed === 0}
+        autoRotate={globe.autoRotate && forceSpinSpeed === 0 && !pauseAutoRotate}
         autoRotateSpeed={1.15}
       />
     </>
