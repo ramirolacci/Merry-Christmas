@@ -261,11 +261,11 @@ export function SnowGlobeScene({ exportGroupRef, forceSpinSpeed = 0 }: SnowGlobe
   const baseColor =
     GLOBE_BASE_COLORS.find((c) => c.id === globe.baseColorId) ?? GLOBE_BASE_COLORS[0];
 
-  // Trigger shake burst whenever globe.shakeCount increments
+  // Trigger gentle snow swirl burst whenever globe.shakeCount increments
   useEffect(() => {
     if (globe.shakeCount !== lastShakeCountRef.current) {
       lastShakeCountRef.current = globe.shakeCount;
-      shakeImpulseRef.current = 1.6;
+      shakeImpulseRef.current = 0.95;
     }
   }, [globe.shakeCount]);
 
@@ -316,7 +316,7 @@ export function SnowGlobeScene({ exportGroupRef, forceSpinSpeed = 0 }: SnowGlobe
     }
   }, [exportGroupRef]);
 
-  // Animate playful shake wobble + optional recording spin
+  // Animate gentle glass-globe sway + smooth recording spin
   useFrame(({ clock }, delta) => {
     const grp = rootGroupRef.current;
     if (!grp) return;
@@ -324,12 +324,12 @@ export function SnowGlobeScene({ exportGroupRef, forceSpinSpeed = 0 }: SnowGlobe
     if (shakeImpulseRef.current > 0.01) {
       const t = clock.getElapsedTime();
       const s = shakeImpulseRef.current;
-      grp.rotation.z = Math.sin(t * 28) * 0.08 * Math.min(1, s);
-      grp.position.x = Math.cos(t * 24) * 0.07 * Math.min(1, s);
-      shakeImpulseRef.current = Math.max(0, s - delta * 0.72);
+      grp.rotation.z = Math.sin(t * 13) * 0.032 * Math.min(1, s);
+      grp.position.x = Math.cos(t * 11) * 0.025 * Math.min(1, s);
+      shakeImpulseRef.current = Math.max(0, s - delta * 0.55);
     } else {
-      grp.rotation.z = THREE.MathUtils.lerp(grp.rotation.z, 0, 0.15);
-      grp.position.x = THREE.MathUtils.lerp(grp.position.x, 0, 0.15);
+      grp.rotation.z = THREE.MathUtils.lerp(grp.rotation.z, 0, 0.12);
+      grp.position.x = THREE.MathUtils.lerp(grp.position.x, 0, 0.12);
     }
 
     if (forceSpinSpeed > 0) {

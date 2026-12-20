@@ -8,7 +8,6 @@ import {
   Share2,
   ArrowRight,
   Snowflake,
-  Smartphone,
   Maximize2,
   Minimize2,
   Trees,
@@ -62,7 +61,7 @@ export function SnowGlobeStep() {
   const exportGroupRef = useRef<THREE.Group | null>(null);
 
   const [isRecording, setIsRecording] = useState(false);
-  const [recordSecondsLeft, setRecordSecondsLeft] = useState(5);
+  const [recordSecondsLeft, setRecordSecondsLeft] = useState(10);
   const [recordSpinSpeed, setRecordSpinSpeed] = useState(0);
   const [cleanView, setCleanView] = useState(false);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
@@ -98,32 +97,6 @@ export function SnowGlobeStep() {
   const getWebglCanvas = (): HTMLCanvasElement | null =>
     canvasContainerRef.current?.querySelector('canvas') ?? null;
 
-  const handleSnapshotPng = () => {
-    const glCanvas = getWebglCanvas();
-    if (!glCanvas) return;
-    const out = document.createElement('canvas');
-    out.width = glCanvas.width;
-    out.height = glCanvas.height;
-    const ctx = out.getContext('2d');
-    if (!ctx) return;
-
-    const grad = ctx.createRadialGradient(
-      out.width * 0.5,
-      out.height * 0.42,
-      out.width * 0.05,
-      out.width * 0.5,
-      out.height * 0.5,
-      out.width * 0.72,
-    );
-    grad.addColorStop(0, '#1d5d3f');
-    grad.addColorStop(1, '#0b2b1d');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, out.width, out.height);
-    ctx.drawImage(glCanvas, 0, 0);
-
-    triggerDownload(out.toDataURL('image/png'), `merry-globe-3d-${Date.now()}.png`);
-  };
-
   const handleStoryCard = () => {
     const glCanvas = getWebglCanvas();
     if (!glCanvas) return;
@@ -135,9 +108,10 @@ export function SnowGlobeStep() {
     const glCanvas = getWebglCanvas();
     if (!glCanvas || isRecording) return;
 
+    const durationSec = 10;
     setIsRecording(true);
-    setRecordSecondsLeft(5);
-    setRecordSpinSpeed((Math.PI * 2) / 5);
+    setRecordSecondsLeft(durationSec);
+    setRecordSpinSpeed((Math.PI * 2) / durationSec); // Smooth cinematic 360deg rotation over 10s
     triggerShake();
 
     const timer = window.setInterval(() => {
@@ -148,7 +122,7 @@ export function SnowGlobeStep() {
       const { blob, extension } = await recordStoryVideo(glCanvas, {
         caption,
         showWatermark: globe.showWatermark,
-        durationMs: 5000,
+        durationMs: durationSec * 1000,
       });
       await shareOrDownloadFile(
         blob,
@@ -159,8 +133,8 @@ export function SnowGlobeStep() {
     } catch {
       setFeedbackMsg(
         lang === 'es'
-          ? 'Tu navegador no soporta grabación directa. Usa Foto 9:16 o Vista limpia.'
-          : 'Your browser does not support video recording. Use 9:16 Photo or Clean view.',
+          ? 'Tu navegador no soporta grabación directa. Usa Guardar foto o Vista limpia.'
+          : 'Your browser does not support video recording. Use Save photo or Clean view.',
       );
       setTimeout(() => setFeedbackMsg(null), 4500);
     } finally {
@@ -444,33 +418,24 @@ export function SnowGlobeStep() {
               </div>
             </div>
 
-            {/* Clean Export & Primary Side-by-Side Row (consistent with Decorate CTA bar) */}
+            {/* Clean 2x2 Export & Primary Actions (zero technical jargon) */}
             <div className="space-y-2.5 border-t border-festive-cream/10 pt-4">
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={handleStoryCard}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-pine-700/80 px-2 py-2.5 text-xs font-semibold text-festive-cream transition hover:bg-pine-600/90"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-pine-700/80 px-3 py-2.5 text-xs font-semibold text-festive-cream transition hover:bg-pine-600/90 sm:text-sm"
                 >
-                  <Smartphone className="h-3.5 w-3.5 shrink-0 text-festive-gold" />
-                  <span>{lang === 'es' ? 'Foto 9:16' : '9:16 Card'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleSnapshotPng}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-pine-700/80 px-2 py-2.5 text-xs font-semibold text-festive-cream transition hover:bg-pine-600/90"
-                >
-                  <Camera className="h-3.5 w-3.5 shrink-0 text-festive-gold" />
-                  <span>PNG HD</span>
+                  <Camera className="h-4 w-4 shrink-0 text-festive-gold" />
+                  <span>{t.globe.storiesPng}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handleNativeSharePhoto}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-pine-700/80 px-2 py-2.5 text-xs font-semibold text-festive-cream transition hover:bg-pine-600/90"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-pine-700/80 px-3 py-2.5 text-xs font-semibold text-festive-cream transition hover:bg-pine-600/90 sm:text-sm"
                 >
-                  <Share2 className="h-3.5 w-3.5 shrink-0 text-festive-gold" />
+                  <Share2 className="h-4 w-4 shrink-0 text-festive-gold" />
                   <span>{t.globe.shareNative}</span>
                 </button>
               </div>
