@@ -672,7 +672,7 @@ export function SnapStep() {
               </button>
             </div>
 
-            <div className="no-scrollbar flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-1 sm:grid sm:grid-cols-6 sm:overflow-visible sm:pb-0">
+            <div className="grid grid-cols-3 gap-2.5 p-0.5 sm:grid-cols-6">
               {BACKDROPS.map((bd) => {
                 const active = bd.id === currentBackdropId;
                 return (
@@ -680,7 +680,7 @@ export function SnapStep() {
                     key={bd.id}
                     type="button"
                     onClick={() => handleSelectBackdrop(bd.id)}
-                    className="group flex w-[84px] shrink-0 snap-start flex-col items-start gap-1.5 text-left focus:outline-none sm:w-auto sm:shrink"
+                    className="group flex flex-col items-start gap-1.5 text-left focus:outline-none"
                   >
                     <div
                       className={`h-11 w-full rounded-lg transition-all ${
@@ -715,8 +715,8 @@ export function SnapStep() {
             </p>
           </div>
 
-          {/* 4 Photo Slots preserving true 4:3 portrait proportion + interactive drag-to-frame */}
-          <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-1">
+          {/* 4 Photo Slots always stacked vertically like a true 4-photo strip on both Mobile & Desktop */}
+          <div className="mx-auto mt-3.5 grid max-w-[235px] grid-cols-1 gap-2.5 rounded-xl border border-festive-cream/10 bg-pine-950/35 p-2.5 lg:max-w-none lg:border-0 lg:bg-transparent lg:p-0">
             {[0, 1, 2, 3].map((idx) => {
               const photo = photos[idx];
               const raw = rawPhotos[idx];
