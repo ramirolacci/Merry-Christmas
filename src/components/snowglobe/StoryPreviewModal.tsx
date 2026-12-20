@@ -380,7 +380,7 @@ export function StoryPreviewModal({
                 type="button"
                 disabled={isRecording}
                 onClick={handleRecordVideo}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-festive-gold px-4 py-3 font-display text-sm font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 active:scale-[0.98] disabled:opacity-55"
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-festive-gold px-4 py-3 font-display text-[15px] font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 active:scale-[0.98] disabled:opacity-55 md:min-h-0 md:rounded-lg md:text-sm"
               >
                 <Video className="h-4 w-4" />
                 <span>
@@ -399,7 +399,7 @@ export function StoryPreviewModal({
                   <button
                     type="button"
                     onClick={handleDownload}
-                    className="flex items-center justify-center gap-2 rounded-lg bg-festive-gold px-4 py-3 font-display text-sm font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 active:scale-[0.98]"
+                    className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-festive-gold px-4 py-3 font-display text-[15px] font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 active:scale-[0.98] md:min-h-0 md:rounded-lg md:text-sm"
                   >
                     <Download className="h-4 w-4" />
                     <span>{isEs ? 'Descargar' : 'Download'}</span>
@@ -408,7 +408,7 @@ export function StoryPreviewModal({
                   <button
                     type="button"
                     onClick={handleShare}
-                    className="flex items-center justify-center gap-2 rounded-lg bg-pine-700/85 px-4 py-3 text-sm font-semibold text-festive-cream transition hover:bg-pine-600/95 active:scale-[0.98]"
+                    className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-pine-700/85 px-4 py-3 text-[15px] font-semibold text-festive-cream transition hover:bg-pine-600/95 active:scale-[0.98] md:min-h-0 md:rounded-lg md:text-sm"
                   >
                     <Share2 className="h-4 w-4 text-festive-gold" />
                     <span>{isEs ? 'Compartir' : 'Share'}</span>

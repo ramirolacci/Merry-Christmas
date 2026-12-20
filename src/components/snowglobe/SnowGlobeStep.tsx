@@ -149,7 +149,7 @@ export function SnowGlobeStep() {
           className={`relative flex flex-1 flex-col overflow-hidden bg-gradient-to-b from-pine-850/90 via-pine-900/95 to-pine-950 ${
             cleanView
               ? 'h-full w-full pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]'
-              : 'h-[50vh] min-h-[380px] rounded-2xl border border-festive-cream/10 shadow-festive sm:h-[58vh] lg:h-auto lg:min-h-[540px]'
+              : 'h-[50vh] min-h-[380px] rounded-2xl sm:h-[58vh] md:border md:border-festive-cream/10 md:shadow-festive lg:h-auto lg:min-h-[540px]'
           }`}
         >
           {cleanView && (
@@ -161,8 +161,47 @@ export function SnowGlobeStep() {
             </div>
           )}
 
-          {/* Left vertical studio dock (compact inset on mobile, generous on desktop — NEVER overlaps the globe!) */}
-          <div className="absolute left-2 top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-1 rounded-lg border border-festive-cream/12 bg-pine-900/90 p-1 text-festive-cream shadow-lg backdrop-blur-sm sm:left-3.5 sm:p-1.5">
+          {/* Mobile iOS/Instagram-style circular floating controls (< md) */}
+          <div className="absolute right-3 top-3 z-20 flex flex-col items-center gap-2 md:hidden">
+            <button
+              type="button"
+              onClick={triggerShake}
+              aria-label={t.globe.shake}
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-festive-gold/35 bg-pine-950/75 text-festive-gold shadow-md backdrop-blur-md active:scale-90"
+            >
+              <Snowflake className="h-4 w-4" />
+            </button>
+            {!cleanView && (
+              <button
+                type="button"
+                onClick={() => updateGlobe({ autoRotate: !globe.autoRotate })}
+                aria-pressed={globe.autoRotate}
+                aria-label={t.globe.autoRotate}
+                className={`flex h-10 w-10 items-center justify-center rounded-full border shadow-md backdrop-blur-md active:scale-90 ${
+                  globe.autoRotate
+                    ? 'border-festive-gold/40 bg-pine-800/90 text-festive-gold'
+                    : 'border-festive-cream/15 bg-pine-950/70 text-festive-cream/75'
+                }`}
+              >
+                <RotateCw className="h-4 w-4" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setCleanView((v) => !v)}
+              aria-label={cleanView ? t.globe.exitCleanView : t.globe.cleanView}
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-festive-cream/15 bg-pine-950/75 text-festive-cream shadow-md backdrop-blur-md active:scale-90"
+            >
+              {cleanView ? (
+                <Minimize2 className="h-4 w-4 text-festive-gold" />
+              ) : (
+                <Maximize2 className="h-4 w-4" />
+              )}
+            </button>
+          </div>
+
+          {/* Desktop left vertical studio dock (>= md, untouched!) */}
+          <div className="absolute left-3.5 top-1/2 z-20 hidden -translate-y-1/2 flex-col items-center gap-1 rounded-lg border border-festive-cream/12 bg-pine-900/90 p-1.5 text-festive-cream shadow-lg backdrop-blur-sm md:flex">
             <button
               type="button"
               onClick={triggerShake}
@@ -240,10 +279,10 @@ export function SnowGlobeStep() {
         </div>
       </div>
 
-      {/* RIGHT: Unified Editorial Customization & Export Panel */}
+      {/* RIGHT: Unified Editorial Customization & Export Panel (iOS grouped section on mobile) */}
       {!cleanView && (
         <aside className="flex flex-col lg:col-span-5 xl:col-span-4">
-          <div className="studio-surface flex flex-1 flex-col justify-between space-y-5 rounded-2xl p-5">
+          <div className="flex flex-1 flex-col justify-between space-y-5 rounded-2xl bg-pine-900/55 p-4 sm:p-5 md:studio-surface">
             <div className="space-y-5">
               <div className="border-b border-festive-cream/10 pb-3.5">
                 <h2 className="font-festive text-2xl text-festive-cream">{t.globe.title}</h2>
@@ -371,13 +410,13 @@ export function SnowGlobeStep() {
               </div>
             </div>
 
-            {/* Clean 2x2 Export & Primary Actions (opens 9:16 Story Preview Modal!) */}
+            {/* Clean 2x2 Export & Primary Actions (48px native tactile buttons on mobile) */}
             <div className="space-y-2.5 border-t border-festive-cream/10 pt-4">
               <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={() => setPreviewModalMode('photo')}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-pine-700/80 px-3 py-2.5 text-xs font-semibold text-festive-cream transition hover:bg-pine-600/90 sm:text-sm"
+                  className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-pine-700/80 px-3 py-2.5 text-sm font-semibold text-festive-cream transition hover:bg-pine-600/90 active:scale-[0.98] md:min-h-0 md:rounded-lg"
                 >
                   <Camera className="h-4 w-4 shrink-0 text-festive-gold" />
                   <span>{t.globe.storiesPng}</span>
@@ -386,7 +425,7 @@ export function SnowGlobeStep() {
                 <button
                   type="button"
                   onClick={handleNativeSharePhoto}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-pine-700/80 px-3 py-2.5 text-xs font-semibold text-festive-cream transition hover:bg-pine-600/90 sm:text-sm"
+                  className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-pine-700/80 px-3 py-2.5 text-sm font-semibold text-festive-cream transition hover:bg-pine-600/90 active:scale-[0.98] md:min-h-0 md:rounded-lg"
                 >
                   <Share2 className="h-4 w-4 shrink-0 text-festive-gold" />
                   <span>{t.globe.shareNative}</span>
@@ -397,7 +436,7 @@ export function SnowGlobeStep() {
                 <button
                   type="button"
                   onClick={() => setPreviewModalMode('video')}
-                  className="flex items-center justify-center gap-2 rounded-lg bg-festive-red px-3 py-3 font-display text-xs font-bold text-festive-cream transition hover:bg-[#a62229] active:scale-[0.98] sm:text-sm"
+                  className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-festive-red px-3 py-3 font-display text-[15px] font-bold text-festive-cream transition hover:bg-[#a62229] active:scale-[0.98] md:min-h-0 md:rounded-lg md:text-sm"
                 >
                   <Video className="h-4 w-4 text-festive-gold" />
                   <span>{t.globe.recordVideo}</span>
@@ -406,7 +445,7 @@ export function SnowGlobeStep() {
                 <button
                   type="button"
                   onClick={() => setActiveStep('print3d')}
-                  className="flex items-center justify-center gap-2 rounded-lg bg-festive-gold px-3 py-3 font-display text-xs font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 active:scale-[0.98] sm:text-sm"
+                  className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-festive-gold px-3 py-3 font-display text-[15px] font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 active:scale-[0.98] md:min-h-0 md:rounded-lg md:text-sm"
                 >
                   <span>{t.steps.print3d}</span>
                   <ArrowRight className="h-4 w-4" />

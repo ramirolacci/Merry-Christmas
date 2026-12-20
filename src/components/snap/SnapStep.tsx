@@ -453,7 +453,7 @@ export function SnapStep() {
 
       {/* LEFT COLUMN: Velvet Burgundy Photobooth Cabinet */}
       <div className="lg:col-span-9">
-        <div className="overflow-hidden rounded-2xl border border-festive-gold/25 bg-gradient-to-b from-festive-red via-festive-redDark to-[#510d11] p-4 shadow-festive sm:p-5">
+        <div className="overflow-hidden rounded-2xl border border-festive-gold/20 bg-gradient-to-b from-festive-red via-festive-redDark to-[#510d11] p-3.5 sm:p-5 md:border-festive-gold/25 md:shadow-festive">
           {/* Warm architectural fairy lights */}
           <div
             aria-hidden="true"
@@ -504,7 +504,7 @@ export function SnapStep() {
                 <button
                   type="button"
                   onClick={startCamera}
-                  className="mt-5 inline-flex items-center gap-2 rounded-lg bg-festive-gold px-6 py-3 font-display text-sm font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 active:scale-[0.98]"
+                  className="mt-5 inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-festive-gold px-6 py-3 font-display text-[15px] font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 active:scale-[0.98] md:min-h-0 md:rounded-lg md:text-sm"
                 >
                   <Camera className="h-4 w-4" />
                   {t.snap.turnOnCamera}
@@ -555,13 +555,13 @@ export function SnapStep() {
             <div className="flex flex-wrap items-center gap-2">
               {cameraActive ? (
                 <>
-                  {/* Authentic camera shutter segmented control (full-width on small phones for effortless thumb tap) */}
-                  <div className="inline-flex w-full overflow-hidden rounded-lg border border-festive-gold/40 bg-black/25 sm:w-auto">
+                  {/* Authentic camera shutter segmented control (48px native touch height on mobile) */}
+                  <div className="inline-flex w-full overflow-hidden rounded-xl border border-festive-gold/40 bg-black/25 sm:w-auto md:rounded-lg">
                     <button
                       type="button"
                       disabled={isCapturingSequence}
                       onClick={() => runCountdownAndSnap([0, 1, 2, 3])}
-                      className="inline-flex flex-1 items-center justify-center gap-2 bg-festive-gold px-4 py-2.5 text-xs font-bold tracking-wide text-pine-950 transition hover:bg-amber-300 active:scale-[0.98] disabled:opacity-55 sm:flex-none sm:py-2 sm:text-sm"
+                      className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 bg-festive-gold px-4 py-2.5 text-sm font-bold tracking-wide text-pine-950 transition hover:bg-amber-300 active:scale-[0.98] disabled:opacity-55 sm:flex-none md:min-h-0 md:py-2"
                     >
                       <Aperture className="h-4 w-4" strokeWidth={2.2} />
                       {isCapturingSequence
@@ -574,7 +574,7 @@ export function SnapStep() {
                       type="button"
                       disabled={isCapturingSequence}
                       onClick={() => runCountdownAndSnap([selectedSlot])}
-                      className="inline-flex items-center justify-center gap-1.5 border-l border-pine-950/20 px-3.5 py-2.5 text-xs font-semibold text-festive-cream transition hover:bg-white/10 active:scale-[0.98] disabled:opacity-50 sm:py-2 sm:text-sm"
+                      className="inline-flex min-h-[48px] items-center justify-center gap-1.5 border-l border-pine-950/20 px-4 py-2.5 text-xs font-semibold text-festive-cream transition hover:bg-white/10 active:scale-[0.98] disabled:opacity-50 md:min-h-0 md:px-3.5 md:py-2 md:text-sm"
                     >
                       {lang === 'es' ? `Solo foto ${selectedSlot + 1}` : `Photo ${selectedSlot + 1} only`}
                     </button>
@@ -705,9 +705,9 @@ export function SnapStep() {
         </div>
       </div>
 
-      {/* RIGHT COLUMN: Proportional Vertical Photo Strip (spacious 2x2 on mobile, slim vertical strip on desktop) */}
+      {/* RIGHT COLUMN: Proportional Vertical Photo Strip (clean iOS grouped section on mobile) */}
       <aside className="lg:col-span-3">
-        <div className="studio-surface mx-auto w-full rounded-2xl p-4 sm:max-w-[540px] lg:max-w-none">
+        <div className="mx-auto w-full rounded-2xl bg-pine-900/55 p-4 sm:max-w-[540px] md:studio-surface lg:max-w-none">
           <div className="border-b border-festive-cream/10 pb-3">
             <h2 className="font-festive text-2xl text-festive-cream">{t.snap.title}</h2>
             <p className="mt-1 text-xs leading-relaxed text-festive-cream/65">
@@ -896,7 +896,7 @@ export function SnapStep() {
               type="button"
               disabled={filledCount === 0}
               onClick={() => setActiveStep('decorate')}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-festive-gold px-4 py-3 font-display text-sm font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-35"
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-festive-gold px-4 py-3 font-display text-[15px] font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-35 md:min-h-0 md:rounded-lg md:text-sm"
             >
               <span>{t.common.nextDecorate}</span>
               <ArrowRight className="h-4 w-4" />

@@ -359,11 +359,61 @@ export function DecorateStep() {
 
         <div
           ref={stageRef}
-          className="relative flex min-h-[500px] flex-1 items-center justify-center overflow-hidden rounded-2xl border border-festive-cream/10 bg-pine-950/60 shadow-festive sm:min-h-[540px] lg:min-h-[640px]"
+          className="relative flex min-h-[500px] flex-1 items-center justify-center overflow-hidden rounded-2xl bg-pine-950/60 sm:min-h-[540px] md:border md:border-festive-cream/10 md:shadow-festive lg:min-h-[640px]"
         >
-          {/* Symmetrical right-side vertical dock for selected sticker (NEVER overlaps the photo strip!) */}
+          {/* Mobile circular floating sticker controls (< md) */}
           {selectedSticker && tab !== 'draw' && (
-            <div className="absolute right-2 top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-1 rounded-lg border border-festive-cream/12 bg-pine-900/90 p-1 text-festive-cream shadow-lg backdrop-blur-sm sm:right-3.5 sm:p-1.5">
+            <div className="absolute right-2.5 top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-2 md:hidden">
+              <button
+                type="button"
+                aria-label={`${t.decorate.scaleLabel} +`}
+                onClick={() =>
+                  updateSticker(selectedSticker.id, {
+                    scale: Math.min(2.2, Number((selectedSticker.scale + 0.15).toFixed(2))),
+                  })
+                }
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-festive-cream/15 bg-pine-950/75 text-festive-cream shadow-md backdrop-blur-md active:scale-90"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                aria-label={`${t.decorate.scaleLabel} -`}
+                onClick={() =>
+                  updateSticker(selectedSticker.id, {
+                    scale: Math.max(0.4, Number((selectedSticker.scale - 0.15).toFixed(2))),
+                  })
+                }
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-festive-cream/15 bg-pine-950/75 text-festive-cream shadow-md backdrop-blur-md active:scale-90"
+              >
+                <Minus className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                aria-label={`${t.decorate.rotateLabel} +15°`}
+                onClick={() =>
+                  updateSticker(selectedSticker.id, {
+                    rotation: ((selectedSticker.rotation + 15 + 180) % 360) - 180,
+                  })
+                }
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-festive-cream/15 bg-pine-950/75 text-festive-cream shadow-md backdrop-blur-md active:scale-90"
+              >
+                <RotateCw className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                aria-label={t.decorate.deleteSelected}
+                onClick={() => removeSticker(selectedSticker.id)}
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-red-400/30 bg-red-950/75 text-red-300 shadow-md backdrop-blur-md active:scale-90"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+
+          {/* Desktop symmetrical right-side vertical dock (>= md, untouched!) */}
+          {selectedSticker && tab !== 'draw' && (
+            <div className="absolute right-3.5 top-1/2 z-20 hidden -translate-y-1/2 flex-col items-center gap-1 rounded-lg border border-festive-cream/12 bg-pine-900/90 p-1.5 text-festive-cream shadow-lg backdrop-blur-sm md:flex">
               {/* Size step controls */}
               <button
                 type="button"
@@ -442,8 +492,36 @@ export function DecorateStep() {
               </button>
             </div>
           )}
-          {/* Vertical Zoom & Fit Dock anchored on the LEFT side so it never cuts into strip height */}
-          <div className="absolute left-2 top-1/2 z-10 flex -translate-y-1/2 flex-col items-center gap-1 rounded-lg border border-festive-cream/12 bg-pine-900/90 p-1 text-festive-cream shadow-lg backdrop-blur-sm sm:left-3.5 sm:p-1.5">
+          {/* Mobile circular floating Zoom controls (< md) */}
+          <div className="absolute left-2.5 top-1/2 z-10 flex -translate-y-1/2 flex-col items-center gap-2 md:hidden">
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.min(1.6, Number((z + 0.15).toFixed(2))))}
+              aria-label="Zoom in"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-festive-cream/15 bg-pine-950/75 text-festive-cream shadow-md backdrop-blur-md active:scale-90"
+            >
+              <ZoomIn className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.max(0.7, Number((z - 0.15).toFixed(2))))}
+              aria-label="Zoom out"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-festive-cream/15 bg-pine-950/75 text-festive-cream shadow-md backdrop-blur-md active:scale-90"
+            >
+              <ZoomOut className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setZoom(1)}
+              aria-label={t.decorate.zoomFit}
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-festive-cream/15 bg-pine-950/75 text-festive-gold shadow-md backdrop-blur-md active:scale-90"
+            >
+              <Maximize2 className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          {/* Desktop vertical Zoom & Fit Dock (>= md, untouched!) */}
+          <div className="absolute left-3.5 top-1/2 z-10 hidden -translate-y-1/2 flex-col items-center gap-1 rounded-lg border border-festive-cream/12 bg-pine-900/90 p-1.5 text-festive-cream shadow-lg backdrop-blur-sm md:flex">
             <button
               type="button"
               onClick={() => setZoom((z) => Math.min(1.6, Number((z + 0.15).toFixed(2))))}
@@ -518,9 +596,9 @@ export function DecorateStep() {
         </div>
       </div>
 
-      {/* RIGHT STUDIO PANEL: Clean architectural 60/30/10 controls matching Screen 1 */}
+      {/* RIGHT STUDIO PANEL: Clean iOS grouped section on mobile, architectural surface on desktop */}
       <aside className="flex flex-col lg:col-span-5">
-        <div className="studio-surface flex flex-1 flex-col justify-between rounded-2xl p-5">
+        <div className="flex flex-1 flex-col justify-between rounded-2xl bg-pine-900/55 p-4 sm:p-5 md:studio-surface">
           <div>
             {/* Editorial underline tabs */}
             <div className="grid grid-cols-3 border-b border-festive-cream/10">
@@ -788,19 +866,19 @@ export function DecorateStep() {
                 type="button"
                 disabled={isSaving}
                 onClick={handleSavePng}
-                className="flex items-center justify-center gap-2 rounded-lg bg-pine-700/85 px-3 py-3 text-xs font-semibold text-festive-cream transition hover:bg-pine-600/95 active:scale-[0.98] disabled:opacity-50 sm:text-sm"
+                className="flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-pine-700/85 px-3 py-3 text-sm font-semibold text-festive-cream transition hover:bg-pine-600/95 active:scale-[0.98] disabled:opacity-50 md:min-h-0 md:rounded-lg"
               >
-                <Download className="h-4 w-4 text-festive-gold" />
+                <Download className="h-4 w-4 shrink-0 text-festive-gold" />
                 <span>{t.decorate.savePng}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveStep('snowglobe')}
-                className="flex items-center justify-center gap-2 rounded-lg bg-festive-gold px-3 py-3 font-display text-xs font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 active:scale-[0.98] sm:text-sm"
+                className="flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-festive-gold px-3 py-3 font-display text-[15px] font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 active:scale-[0.98] md:min-h-0 md:rounded-lg md:text-sm"
               >
                 <span>{t.common.nextGlobe}</span>
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 shrink-0" />
               </button>
             </div>
           </div>

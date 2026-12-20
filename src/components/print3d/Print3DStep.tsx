@@ -109,9 +109,9 @@ export function Print3DStep() {
         </div>
       </div>
 
-      {/* RIGHT: Unified Studio Export Panel (strict 60/30/10 palette) */}
+      {/* RIGHT: Unified Studio Export Panel (iOS grouped section on mobile) */}
       <div className="flex flex-col lg:col-span-6">
-        <div className="studio-surface flex flex-1 flex-col justify-between space-y-6 rounded-2xl p-6">
+        <div className="flex flex-1 flex-col justify-between space-y-6 rounded-2xl bg-pine-900/55 p-4 sm:p-6 md:studio-surface">
           <div className="space-y-6">
             {/* Header */}
             <div className="border-b border-festive-cream/10 pb-4">
@@ -139,7 +139,7 @@ export function Print3DStep() {
                   type="button"
                   disabled={exportingType !== null}
                   onClick={handleExportGlb}
-                  className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-festive-gold px-4 py-2.5 font-display text-xs font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 disabled:opacity-50 sm:text-sm"
+                  className="mt-4 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-festive-gold px-4 py-2.5 font-display text-[15px] font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 active:scale-[0.98] disabled:opacity-50 md:min-h-0 md:rounded-lg md:text-sm"
                 >
                   <Download className="h-4 w-4" />
                   {exportingType === 'glb'
@@ -166,7 +166,7 @@ export function Print3DStep() {
                   type="button"
                   disabled={exportingType !== null}
                   onClick={handleExportStl}
-                  className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-pine-700/90 px-4 py-2.5 text-xs font-semibold text-festive-cream transition hover:bg-pine-600 disabled:opacity-50 sm:text-sm"
+                  className="mt-4 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-pine-700/90 px-4 py-2.5 text-sm font-semibold text-festive-cream transition hover:bg-pine-600 active:scale-[0.98] disabled:opacity-50 md:min-h-0 md:rounded-lg"
                 >
                   <Download className="h-4 w-4 text-festive-gold" />
                   {exportingType === 'stl'
@@ -204,7 +204,7 @@ export function Print3DStep() {
             <button
               type="button"
               onClick={handleCopyLink}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-pine-700/85 px-4 py-2.5 text-xs font-semibold text-festive-cream transition hover:bg-pine-600"
+              className="inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 rounded-xl bg-pine-700/85 px-4 py-2.5 text-sm font-semibold text-festive-cream transition hover:bg-pine-600 active:scale-[0.98] md:min-h-0 md:rounded-lg md:text-xs"
             >
               {copied ? (
                 <Check className="h-3.5 w-3.5 text-festive-gold" />
