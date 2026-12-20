@@ -672,7 +672,7 @@ export function SnapStep() {
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
+            <div className="no-scrollbar flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-1 sm:grid sm:grid-cols-6 sm:overflow-visible sm:pb-0">
               {BACKDROPS.map((bd) => {
                 const active = bd.id === currentBackdropId;
                 return (
@@ -680,7 +680,7 @@ export function SnapStep() {
                     key={bd.id}
                     type="button"
                     onClick={() => handleSelectBackdrop(bd.id)}
-                    className="group flex flex-col items-start gap-1.5 text-left focus:outline-none"
+                    className="group flex w-[84px] shrink-0 snap-start flex-col items-start gap-1.5 text-left focus:outline-none sm:w-auto sm:shrink"
                   >
                     <div
                       className={`h-11 w-full rounded-lg transition-all ${

@@ -201,9 +201,15 @@ export function StoryPreviewModal({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-pine-950/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-pine-950/80 p-0 backdrop-blur-sm md:items-center md:p-4"
     >
-      <div className="animate-modal-enter studio-surface relative grid max-h-[92vh] w-full max-w-4xl grid-cols-1 overflow-y-auto rounded-2xl md:grid-cols-12 md:overflow-hidden">
+      <div className="animate-modal-enter studio-surface relative grid max-h-[92svh] w-full max-w-4xl grid-cols-1 overflow-y-auto rounded-t-3xl pb-[env(safe-area-inset-bottom)] md:max-h-[92vh] md:grid-cols-12 md:overflow-hidden md:rounded-2xl md:pb-0">
+        {/* Native iOS bottom-sheet drag handle (mobile only) */}
+        <div
+          aria-hidden="true"
+          className="mx-auto mb-1 mt-2.5 h-1 w-10 rounded-full bg-festive-cream/25 md:hidden"
+        />
+
         <button
           type="button"
           disabled={isRecording}

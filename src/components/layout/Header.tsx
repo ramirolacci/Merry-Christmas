@@ -112,35 +112,6 @@ export function Header() {
           </button>
         </div>
       </div>
-
-      {/* Compact tactile nav row for mobile screens */}
-      <nav
-        aria-label="Mobile workflow steps"
-        className="grid grid-cols-4 border-t border-festive-cream/10 px-1 md:hidden"
-      >
-        {STEP_ITEMS.map(({ id }) => {
-          const isActive = activeStep === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setActiveStep(id)}
-              aria-current={isActive ? 'step' : undefined}
-              className={`relative flex items-center justify-center gap-1 py-3 text-xs font-semibold transition-colors ${
-                isActive ? 'text-festive-gold' : 'text-festive-cream/65'
-              }`}
-            >
-              <span className="truncate">{t.steps[id]}</span>
-              {id === 'snap' && photoCount > 0 && (
-                <span className="text-[10px] text-festive-gold/90">({photoCount})</span>
-              )}
-              {isActive && (
-                <span className="absolute inset-x-2 bottom-0 h-[2px] bg-festive-gold" />
-              )}
-            </button>
-          );
-        })}
-      </nav>
     </header>
   );
 }

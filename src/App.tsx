@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
+import { MobileTabBar } from './components/layout/MobileTabBar';
 import { SnowfallBg } from './components/layout/SnowfallBg';
 import { useBoothStore } from './store/useBoothStore';
 import { useTranslation } from './i18n/useTranslation';
@@ -36,7 +37,7 @@ export default function App() {
       <SnowfallBg />
       <Header />
 
-      <main className="relative z-10 mx-auto flex w-full max-w-[1380px] flex-1 flex-col px-3 pb-8 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pb-10">
+      <main className="relative z-10 mx-auto flex w-full max-w-[1380px] flex-1 flex-col px-3 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pt-5 md:pb-10 md:pt-6 lg:px-8">
         <Suspense fallback={<StepFallback />}>
           <div key={activeStep} className="animate-step-enter flex flex-1 flex-col">
             {activeStep === 'snap' && <SnapStep />}
@@ -48,6 +49,7 @@ export default function App() {
       </main>
 
       <Footer />
+      <MobileTabBar />
     </div>
   );
 }
