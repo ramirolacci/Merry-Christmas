@@ -203,20 +203,20 @@ export function StoryPreviewModal({
       aria-modal="true"
       className="fixed inset-0 z-50 flex items-center justify-center bg-pine-950/80 p-4 backdrop-blur-sm"
     >
-      <div className="studio-surface relative grid w-full max-w-3xl grid-cols-1 overflow-hidden rounded-2xl md:grid-cols-12">
+      <div className="studio-surface relative grid max-h-[90vh] w-full max-w-4xl grid-cols-1 overflow-y-auto rounded-2xl md:grid-cols-12 md:overflow-hidden">
         <button
           type="button"
           disabled={isRecording}
           onClick={onClose}
           aria-label={isEs ? 'Cerrar' : 'Close'}
-          className="absolute right-3.5 top-3.5 z-10 rounded-lg p-1.5 text-festive-cream/65 transition hover:bg-white/10 hover:text-white disabled:opacity-30"
+          className="absolute right-4 top-4 z-10 rounded-lg p-1.5 text-festive-cream/65 transition hover:bg-white/10 hover:text-white disabled:opacity-30"
         >
           <X className="h-5 w-5" />
         </button>
 
-        {/* LEFT: Live 9:16 Front-Facing Preview Frame */}
-        <div className="flex items-center justify-center bg-pine-950/70 p-6 md:col-span-6">
-          <div className="relative aspect-[9/16] w-full max-w-[260px] overflow-hidden rounded-xl border border-festive-cream/15 bg-pine-950 shadow-2xl">
+        {/* LEFT: Generous Live 9:16 Front-Facing Preview Frame */}
+        <div className="flex items-center justify-center bg-pine-950/70 p-6 sm:p-8 md:col-span-7">
+          <div className="relative aspect-[9/16] max-h-[76vh] w-full max-w-[350px] overflow-hidden rounded-xl border border-festive-cream/15 bg-pine-950 shadow-2xl">
             {mode === 'video' && videoPreviewUrl ? (
               <video
                 src={videoPreviewUrl}
@@ -253,7 +253,7 @@ export function StoryPreviewModal({
         </div>
 
         {/* RIGHT: 4 Individual Switches + Export Actions */}
-        <div className="flex flex-col justify-between p-6 md:col-span-6">
+        <div className="flex flex-col justify-between p-6 sm:p-7 md:col-span-5">
           <div>
             <h3 className="font-festive text-2xl text-festive-cream">
               {mode === 'video'
