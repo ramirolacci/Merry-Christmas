@@ -1,24 +1,12 @@
 import { useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import type * as THREE from 'three';
-import {
-  Box,
-  Download,
-  Printer,
-  Image as ImageIcon,
-  Smartphone,
-  Check,
-  Copy,
-  Sparkles,
-  CheckCircle2,
-} from 'lucide-react';
+import { Box, Download, Printer, Check, Copy } from 'lucide-react';
 import { useBoothStore } from '../../store/useBoothStore';
 import { useTranslation } from '../../i18n/useTranslation';
-import { exportStripAsPng, triggerDownload } from '../../utils/canvasRender';
 import {
   exportGlobeToGlb,
   exportGlobeToStl,
-  generateStoryCardPng,
   triggerBlobDownload,
 } from '../../utils/export3d';
 import { SnowGlobeScene } from '../snowglobe/SnowGlobeScene';
@@ -27,16 +15,14 @@ export function Print3DStep() {
   const { lang, t } = useTranslation();
 
   const photos = useBoothStore((s) => s.photos);
-  const frameId = useBoothStore((s) => s.frameId);
   const caption = useBoothStore((s) => s.caption);
   const strokes = useBoothStore((s) => s.strokes);
   const stickers = useBoothStore((s) => s.stickers);
   const globe = useBoothStore((s) => s.globe);
 
   const exportGroupRef = useRef<THREE.Group | null>(null);
-  const canvasContainerRef = useRef<HTMLDivElement | null>(null);
 
-  const [exportingType, setExportingType] = useState<'glb' | 'stl' | 'strip' | null>(null);
+  const [exportingType, setExportingType] = useState<'glb' | 'stl' | null>(null);
   const [copied, setCopied] = useState(false);
 
   const photoCount = photos.filter(Boolean).length;
@@ -65,37 +51,6 @@ export function Print3DStep() {
     }
   };
 
-  const handleExportStrip = async () => {
-    setExportingType('strip');
-    try {
-      const dataUrl = await exportStripAsPng({
-        photos,
-        frameId,
-        caption,
-        strokes,
-        stickers,
-        showWatermark: globe.showWatermark,
-      });
-      triggerDownload(dataUrl, `merry-globe-strip-${Date.now()}.png`);
-    } finally {
-      setExportingType(null);
-    }
-  };
-
-  const handleExportStory = () => {
-    const glCanvas = canvasContainerRef.current?.querySelector('canvas');
-    if (!glCanvas) return;
-    const dataUrl = generateStoryCardPng(glCanvas, {
-      caption,
-      lang,
-      showTitle: true,
-      showSubtitle: true,
-      showBorder: true,
-      showWatermark: true,
-    });
-    triggerDownload(dataUrl, `merry-globe-story-${Date.now()}.png`);
-  };
-
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
@@ -107,11 +62,11 @@ export function Print3DStep() {
   };
 
   return (
-    <section className="grid flex-1 grid-cols-1 items-start gap-6 lg:grid-cols-12">
-      {/* LEFT: Live 3D Print & Model Inspection Preview + Specs */}
-      <div className="space-y-5 lg:col-span-5">
-        <div className="overflow-hidden rounded-2xl border border-festive-cream/10 bg-gradient-to-b from-pine-850/90 via-pine-900/95 to-pine-950 shadow-festive">
-          <div ref={canvasContainerRef} className="h-[360px] w-full sm:h-[420px]">
+    <section className="grid flex-1 grid-cols-1 items-stretch gap-7 lg:grid-cols-12">
+      {/* LEFT: Full-height 3D Model Inspection Stage + Minimal Spec Footer */}
+      <div className="flex flex-col lg:col-span-6">
+        <div className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-festive-cream/10 bg-gradient-to-b from-pine-850/90 via-pine-900/95 to-pine-950 shadow-festive">
+          <div className="min-h-[440px] w-full flex-1 cursor-grab active:cursor-grabbing">
             <Canvas
               shadows
               dpr={[1, 2]}
@@ -121,152 +76,139 @@ export function Print3DStep() {
               <SnowGlobeScene exportGroupRef={exportGroupRef} />
             </Canvas>
           </div>
-        </div>
 
-        {/* Live Specs Card */}
-        <div className="studio-surface rounded-2xl p-5">
-          <h3 className="font-display text-sm font-bold uppercase tracking-wider text-festive-gold">
-            {t.print3d.specsTitle}
-          </h3>
-          <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
-            <div className="rounded-2xl bg-pine-950/55 p-3 ring-1 ring-white/10">
-              <dt className="text-xs text-festive-cream/65">{t.print3d.specPhotos}</dt>
-              <dd className="mt-0.5 font-display text-lg font-bold text-white">{photoCount} / 4</dd>
+          {/* Clean single-line summary bar (replaces 4 dashboard metric boxes) */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-festive-cream/10 bg-pine-950/75 px-5 py-3.5 text-xs text-festive-cream/75">
+            <div className="flex items-center gap-4">
+              <span>
+                <strong className="font-mono text-festive-cream">{photoCount}/4</strong>{' '}
+                {lang === 'es' ? 'fotos' : 'photos'}
+              </span>
+              <span className="text-festive-cream/20">·</span>
+              <span>
+                <strong className="font-mono text-festive-cream">{activeFigurineCount}/8</strong>{' '}
+                {lang === 'es' ? 'figuras' : 'figurines'}
+              </span>
+              {decorationCount > 0 && (
+                <>
+                  <span className="text-festive-cream/20">·</span>
+                  <span>
+                    <strong className="font-mono text-festive-cream">{decorationCount}</strong>{' '}
+                    {lang === 'es' ? 'detalles' : 'details'}
+                  </span>
+                </>
+              )}
             </div>
-            <div className="rounded-2xl bg-pine-950/55 p-3 ring-1 ring-white/10">
-              <dt className="text-xs text-festive-cream/65">{t.print3d.specDecorations}</dt>
-              <dd className="mt-0.5 font-display text-lg font-bold text-white">
-                {decorationCount}
-              </dd>
-            </div>
-            <div className="rounded-2xl bg-pine-950/55 p-3 ring-1 ring-white/10">
-              <dt className="text-xs text-festive-cream/65">{t.print3d.specFigurines}</dt>
-              <dd className="mt-0.5 font-display text-lg font-bold text-white">
-                {activeFigurineCount} / 8
-              </dd>
-            </div>
-            <div className="rounded-2xl bg-pine-950/55 p-3 ring-1 ring-white/10">
-              <dt className="text-xs text-festive-cream/65">{t.print3d.specMessage}</dt>
-              <dd className="mt-0.5 truncate font-festive text-base text-festive-gold">
-                {caption || 'Happy Holidays 2026'}
-              </dd>
-            </div>
-          </dl>
+            <span className="truncate font-festive text-sm text-festive-gold">
+              {caption || 'Happy Holidays 2026'}
+            </span>
+          </div>
         </div>
       </div>
 
-      {/* RIGHT: 3D Export Hub, 3D Printing Guide & Viral Share */}
-      <div className="space-y-5 lg:col-span-7">
-        <div className="studio-surface rounded-2xl p-5 sm:p-6">
-          <h2 className="font-festive text-3xl text-festive-cream">{t.print3d.title}</h2>
-          <p className="mt-1 text-sm text-festive-cream/80">{t.print3d.subtitle}</p>
-
-          {/* 3D Model Export Cards (.GLB & .STL) */}
-          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {/* GLB Card */}
-            <div className="flex flex-col justify-between rounded-2xl bg-pine-950/60 p-4 ring-1 ring-festive-gold/35">
-              <div>
-                <div className="flex items-center gap-2 text-festive-gold">
-                  <Box className="h-5 w-5" />
-                  <span className="font-display text-base font-bold">3D / AR (.GLB)</span>
-                </div>
-                <p className="mt-2 text-xs leading-relaxed text-festive-cream/75">
-                  {t.print3d.glbDesc}
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={exportingType !== null}
-                onClick={handleExportGlb}
-                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-festive-gold px-4 py-2.5 font-display text-sm font-bold text-pine-950 shadow-glow transition hover:bg-yellow-300 disabled:opacity-50"
-              >
-                <Download className="h-4 w-4" />
-                {exportingType === 'glb' ? t.print3d.exporting : t.print3d.exportGlb}
-              </button>
-            </div>
-
-            {/* STL Card */}
-            <div className="flex flex-col justify-between rounded-2xl bg-pine-950/60 p-4 ring-1 ring-emerald-400/35">
-              <div>
-                <div className="flex items-center gap-2 text-emerald-300">
-                  <Printer className="h-5 w-5" />
-                  <span className="font-display text-base font-bold">3D Print (.STL)</span>
-                </div>
-                <p className="mt-2 text-xs leading-relaxed text-festive-cream/75">
-                  {t.print3d.stlDesc}
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={exportingType !== null}
-                onClick={handleExportStl}
-                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 px-4 py-2.5 font-display text-sm font-bold text-pine-950 shadow transition hover:bg-emerald-300 disabled:opacity-50"
-              >
-                <Download className="h-4 w-4" />
-                {exportingType === 'stl' ? t.print3d.exporting : t.print3d.exportStl}
-              </button>
-            </div>
-          </div>
-
-          {/* 2D Social & Print Strip Quick Exports */}
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <button
-              type="button"
-              disabled={exportingType !== null}
-              onClick={handleExportStrip}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-white/10 px-4 py-3 font-display text-xs font-semibold text-white ring-1 ring-white/20 transition hover:bg-white/20 sm:text-sm"
-            >
-              <ImageIcon className="h-4 w-4 text-festive-gold" />
-              {t.print3d.exportStrip}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleExportStory}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-white/10 px-4 py-3 font-display text-xs font-semibold text-white ring-1 ring-white/20 transition hover:bg-white/20 sm:text-sm"
-            >
-              <Smartphone className="h-4 w-4 text-festive-gold" />
-              {t.print3d.exportStories}
-            </button>
-          </div>
-        </div>
-
-        {/* 3D Printing Practical Guide */}
-        <div className="studio-surface rounded-2xl p-5">
-          <h3 className="flex items-center gap-2 font-display text-base font-bold text-festive-gold">
-            <Printer className="h-4 w-4" />
-            {t.print3d.printTipsTitle}
-          </h3>
-          <ul className="mt-3 space-y-2 text-xs leading-relaxed text-festive-cream/85 sm:text-sm">
-            {t.print3d.printTips.map((tip, idx) => (
-              <li key={idx} className="flex items-start gap-2">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-                <span>{tip}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {/* Viral Share & Marketing Card */}
-        <div className="rounded-2xl border border-festive-gold/25 bg-gradient-to-r from-festive-redDark via-festive-red to-[#7a181e] p-5 shadow-festive">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div>
-              <h3 className="flex items-center gap-2 font-display text-lg font-bold text-festive-cream">
-                <Sparkles className="h-5 w-5 text-festive-gold" />
-                {t.print3d.shareTitle}
-              </h3>
-              <p className="mt-1 text-xs text-festive-cream/85 sm:text-sm">
-                {t.print3d.shareDesc}
+      {/* RIGHT: Unified Studio Export Panel (strict 60/30/10 palette) */}
+      <div className="flex flex-col lg:col-span-6">
+        <div className="studio-surface flex flex-1 flex-col justify-between space-y-6 rounded-2xl p-6">
+          <div className="space-y-6">
+            {/* Header */}
+            <div className="border-b border-festive-cream/10 pb-4">
+              <h2 className="font-festive text-3xl text-festive-cream">{t.steps.print3d}</h2>
+              <p className="mt-1 text-xs leading-relaxed text-festive-cream/65 sm:text-sm">
+                {t.print3d.subtitle}
               </p>
+            </div>
+
+            {/* 2 Clean 3D Export Options (.GLB and .STL) */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="flex flex-col justify-between rounded-xl border border-festive-cream/10 bg-pine-950/55 p-4">
+                <div>
+                  <div className="flex items-center gap-2 text-festive-gold">
+                    <Box className="h-4 w-4" />
+                    <span className="text-xs font-semibold uppercase tracking-wider">
+                      3D / AR (.GLB)
+                    </span>
+                  </div>
+                  <p className="mt-2.5 text-xs leading-relaxed text-festive-cream/70">
+                    {t.print3d.glbDesc}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={exportingType !== null}
+                  onClick={handleExportGlb}
+                  className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-festive-gold px-4 py-2.5 font-display text-xs font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 disabled:opacity-50 sm:text-sm"
+                >
+                  <Download className="h-4 w-4" />
+                  {exportingType === 'glb'
+                    ? t.print3d.exporting
+                    : lang === 'es'
+                      ? 'Descargar .GLB'
+                      : 'Download .GLB'}
+                </button>
+              </div>
+
+              <div className="flex flex-col justify-between rounded-xl border border-festive-cream/10 bg-pine-950/55 p-4">
+                <div>
+                  <div className="flex items-center gap-2 text-festive-cream">
+                    <Printer className="h-4 w-4 text-festive-gold" />
+                    <span className="text-xs font-semibold uppercase tracking-wider">
+                      {lang === 'es' ? 'Impresión 3D (.STL)' : '3D Print (.STL)'}
+                    </span>
+                  </div>
+                  <p className="mt-2.5 text-xs leading-relaxed text-festive-cream/70">
+                    {t.print3d.stlDesc}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={exportingType !== null}
+                  onClick={handleExportStl}
+                  className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-pine-700/90 px-4 py-2.5 text-xs font-semibold text-festive-cream transition hover:bg-pine-600 disabled:opacity-50 sm:text-sm"
+                >
+                  <Download className="h-4 w-4 text-festive-gold" />
+                  {exportingType === 'stl'
+                    ? t.print3d.exporting
+                    : lang === 'es'
+                      ? 'Descargar .STL'
+                      : 'Download .STL'}
+                </button>
+              </div>
+            </div>
+
+            {/* Clean Typographic 3D Printing Guide */}
+            <div className="border-t border-festive-cream/10 pt-5">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-festive-cream/70">
+                {t.print3d.printTipsTitle}
+              </h3>
+              <ul className="mt-3 space-y-2 text-xs leading-relaxed text-festive-cream/75">
+                {t.print3d.printTips.map((tip, idx) => (
+                  <li key={idx} className="flex items-start gap-2.5">
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-festive-gold/80" />
+                    <span>{tip}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          {/* Subtle Editorial Invite / Copy Link Row (no generic red hype banner) */}
+          <div className="flex flex-col justify-between gap-3 border-t border-festive-cream/10 pt-4 sm:flex-row sm:items-center">
+            <div>
+              <p className="text-sm font-semibold text-festive-cream">{t.print3d.shareTitle}</p>
+              <p className="mt-0.5 text-xs text-festive-cream/60">{t.print3d.shareDesc}</p>
             </div>
 
             <button
               type="button"
               onClick={handleCopyLink}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-festive-gold px-5 py-2.5 font-display text-sm font-bold text-pine-950 shadow-glow transition hover:bg-amber-300"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-pine-700/85 px-4 py-2.5 text-xs font-semibold text-festive-cream transition hover:bg-pine-600"
             >
-              {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-              {copied ? t.print3d.copied : t.print3d.copyLink}
+              {copied ? (
+                <Check className="h-3.5 w-3.5 text-festive-gold" />
+              ) : (
+                <Copy className="h-3.5 w-3.5 text-festive-gold" />
+              )}
+              <span>{copied ? t.print3d.copied : t.print3d.copyLink}</span>
             </button>
           </div>
         </div>
