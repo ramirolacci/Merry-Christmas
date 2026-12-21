@@ -389,15 +389,17 @@ export function SnowGlobeStep() {
                   pauseAutoRotate={previewModalMode !== null}
                   cleanView={cleanView}
                   allowFigurineDrag={isDesktop && !cleanView && previewModalMode === null}
-                  selectedFigurineId={selectedFigurineVisible ? selectedFigurineId : null}
-                  onSelectFigurine={setSelectedFigurineId}
+                  selectedFigurineId={
+                    isDesktop && selectedFigurineVisible ? selectedFigurineId : null
+                  }
+                  onSelectFigurine={isDesktop ? setSelectedFigurineId : undefined}
                 />
               </Canvas>
             </WebGLErrorBoundary>
           </div>
 
-          {/* Unified studio rotation dock: Right vertical dock on Desktop (symmetrical with left dock), compact bottom bar on Mobile */}
-          {!cleanView && selectedFigurineVisible && selectedFigurineId && (() => {
+          {/* Unified studio rotation dock: Right vertical dock on Desktop only */}
+          {isDesktop && !cleanView && selectedFigurineVisible && selectedFigurineId && (() => {
             const rawRad = globe.figurineRotations[selectedFigurineId] ?? 0;
             const deg = Math.round((((rawRad * 180) / Math.PI + 540) % 360) - 180);
             const pct = ((deg + 180) / 360) * 100;
@@ -405,53 +407,13 @@ export function SnowGlobeStep() {
             const sliderBg = `linear-gradient(to right, #ecc44d 0%, #ecc44d ${pct}%, rgba(247, 243, 227, 0.18) ${pct}%, rgba(247, 243, 227, 0.18) 100%)`;
 
             return (
-              <>
-                {/* Desktop: Right vertical dock matching Decorate & left SnowGlobe dock */}
-                <div className="absolute right-3.5 top-1/2 z-20 hidden -translate-y-1/2 flex-col items-center gap-2 rounded-lg border border-festive-cream/12 bg-pine-900/90 px-2 py-2.5 text-festive-cream shadow-lg backdrop-blur-sm md:flex">
-                  <RotateCw className="h-3.5 w-3.5 text-festive-gold" />
-                  <span className="max-w-[54px] truncate text-[10px] font-semibold text-festive-gold">
-                    {label}
-                  </span>
+              <div className="absolute right-3.5 top-1/2 z-20 hidden -translate-y-1/2 flex-col items-center gap-2 rounded-lg border border-festive-cream/12 bg-pine-900/90 px-2 py-2.5 text-festive-cream shadow-lg backdrop-blur-sm md:flex">
+                <RotateCw className="h-3.5 w-3.5 text-festive-gold" />
+                <span className="max-w-[54px] truncate text-[10px] font-semibold text-festive-gold">
+                  {label}
+                </span>
 
-                  <div className="flex h-28 w-6 items-center justify-center">
-                    <input
-                      type="range"
-                      min={-180}
-                      max={180}
-                      step={1}
-                      aria-label={lang === 'es' ? 'Rotar figura' : 'Rotate figurine'}
-                      value={deg}
-                      onChange={(e) => {
-                        const nextDeg = Number(e.target.value);
-                        setFigurineRotation(selectedFigurineId, (nextDeg * Math.PI) / 180);
-                      }}
-                      style={{ background: sliderBg }}
-                      className="festive-slider w-24 -rotate-90"
-                    />
-                  </div>
-
-                  <span className="font-mono text-[10px] font-semibold text-festive-cream/85">
-                    {deg}°
-                  </span>
-
-                  <div className="h-px w-7 bg-festive-cream/15" />
-
-                  <button
-                    type="button"
-                    aria-label={lang === 'es' ? 'Cerrar selección' : 'Deselect'}
-                    onClick={() => setSelectedFigurineId(null)}
-                    className="rounded p-1 text-festive-cream/65 transition hover:bg-white/10 hover:text-white"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-
-                {/* Mobile: Compact bottom bar */}
-                <div className="absolute bottom-3 left-1/2 z-20 flex w-[calc(100%-1.5rem)] max-w-[330px] -translate-x-1/2 items-center gap-2.5 rounded-lg border border-festive-cream/12 bg-pine-900/90 px-3 py-2 text-xs text-festive-cream shadow-lg backdrop-blur-sm md:hidden">
-                  <div className="flex shrink-0 items-center gap-1.5 text-festive-gold">
-                    <RotateCw className="h-3.5 w-3.5" />
-                    <span className="font-semibold">{label}</span>
-                  </div>
+                <div className="flex h-28 w-6 items-center justify-center">
                   <input
                     type="range"
                     min={-180}
@@ -464,21 +426,25 @@ export function SnowGlobeStep() {
                       setFigurineRotation(selectedFigurineId, (nextDeg * Math.PI) / 180);
                     }}
                     style={{ background: sliderBg }}
-                    className="festive-slider w-full"
+                    className="festive-slider w-24 -rotate-90"
                   />
-                  <span className="w-9 shrink-0 text-right font-mono text-[11px] font-semibold text-festive-cream/85">
-                    {deg}°
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={lang === 'es' ? 'Cerrar selección' : 'Deselect'}
-                    onClick={() => setSelectedFigurineId(null)}
-                    className="shrink-0 rounded p-1 text-festive-cream/65 transition hover:bg-white/10 hover:text-white"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
                 </div>
-              </>
+
+                <span className="font-mono text-[10px] font-semibold text-festive-cream/85">
+                  {deg}°
+                </span>
+
+                <div className="h-px w-7 bg-festive-cream/15" />
+
+                <button
+                  type="button"
+                  aria-label={lang === 'es' ? 'Cerrar selección' : 'Deselect'}
+                  onClick={() => setSelectedFigurineId(null)}
+                  className="rounded p-1 text-festive-cream/65 transition hover:bg-white/10 hover:text-white"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
             );
           })()}
         </div>

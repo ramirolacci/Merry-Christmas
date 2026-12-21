@@ -205,7 +205,7 @@ export const useBoothStore = create<BoothState>((set) => ({
   brushSize: 16,
 
   globe: {
-    baseColorId: 'navy',
+    baseColorId: 'crimson',
     snowIntensity: 1.0,
     autoRotate: true,
     shakeCount: 0,
