@@ -556,9 +556,9 @@ export function DecorateStep() {
           </div>
 
           {/* Scrollable Strip Canvas Container (balanced left/right padding for both docks) */}
-          <div className="flex h-full w-full items-center justify-center overflow-auto px-12 py-4 sm:px-16 sm:py-5">
+          <div className="flex h-full w-full overflow-auto px-12 py-4 sm:px-16 sm:py-5">
             <div
-              className="relative shrink-0"
+              className="relative m-auto shrink-0"
               style={{
                 width: `${stripWidthPx}px`,
                 height: `${stripHeightPx}px`,

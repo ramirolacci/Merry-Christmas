@@ -163,11 +163,11 @@ export function SnapStep() {
 
   useEffect(() => stopCamera, [stopCamera]);
 
-  const startCamera = useCallback(async () => {
+  const startCamera = useCallback(async (): Promise<boolean> => {
     setCameraError(null);
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       setCameraError(t.snap.cameraError);
-      return;
+      return false;
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -184,8 +184,10 @@ export function SnapStep() {
         await videoRef.current.play();
       }
       setCameraActive(true);
+      return true;
     } catch {
       setCameraError(t.snap.cameraError);
+      return false;
     }
   }, [t.snap.cameraError]);
 
@@ -266,7 +268,8 @@ export function SnapStep() {
     async (slotsToCapture: number[]) => {
       if (isCapturingSequence) return;
       if (!cameraActive) {
-        await startCamera();
+        const ok = await startCamera();
+        if (!ok) return;
         await new Promise((r) => setTimeout(r, 450));
       }
 

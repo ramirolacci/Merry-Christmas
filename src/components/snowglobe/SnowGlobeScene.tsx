@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, type ComponentRef, type ReactNode } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls, ContactShadows } from '@react-three/drei';
+import { ContactShadows, Environment, Lightformer, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { GLOBE_BASE_COLORS } from '../../data/frames';
 import { useBoothStore } from '../../store/useBoothStore';
@@ -246,6 +246,7 @@ interface SnowGlobeSceneProps {
   snapToFrontRef?: React.MutableRefObject<(() => void) | null>;
   forceSpinSpeed?: number;
   pauseAutoRotate?: boolean;
+  cleanView?: boolean;
 }
 
 export function SnowGlobeScene({
@@ -253,8 +254,9 @@ export function SnowGlobeScene({
   snapToFrontRef,
   forceSpinSpeed = 0,
   pauseAutoRotate = false,
+  cleanView = false,
 }: SnowGlobeSceneProps) {
-  const { camera, gl, scene } = useThree();
+  const { camera, gl, scene, size } = useThree();
   const controlsRef = useRef<ComponentRef<typeof OrbitControls> | null>(null);
   const photos = useBoothStore((s) => s.photos);
   const frameId = useBoothStore((s) => s.frameId);
@@ -326,6 +328,26 @@ export function SnowGlobeScene({
     }
   }, [exportGroupRef]);
 
+  // Keep the full snow globe framed when toggling fullscreen or resizing on narrow portrait screens
+  useEffect(() => {
+    if (!size.width || !size.height) return;
+    const aspect = size.width / size.height;
+    const target = new THREE.Vector3(0, 0.58, 0);
+    const idealDist = Math.max(10.2, 8.8 / Math.max(0.35, aspect));
+
+    const dir = camera.position.clone().sub(target);
+    if (dir.lengthSq() < 0.001) {
+      dir.set(0, 1.77, 10.1);
+    }
+    dir.normalize().multiplyScalar(idealDist);
+    camera.position.copy(target).add(dir);
+    camera.lookAt(target);
+    if (controlsRef.current) {
+      controlsRef.current.target.copy(target);
+      controlsRef.current.update();
+    }
+  }, [size.width, size.height, cleanView, camera]);
+
   useEffect(() => {
     if (!snapToFrontRef) return;
     snapToFrontRef.current = () => {
@@ -367,6 +389,26 @@ export function SnowGlobeScene({
     }
   });
 
+  // Sculpted stepped pedestal profile (matches BaseEngraving & top/bottom gold rings)
+  const pedestalGeometry = useMemo(() => {
+    const points = [
+      new THREE.Vector2(0, -0.84),
+      new THREE.Vector2(2.6, -0.84),
+      new THREE.Vector2(2.6, -0.77),
+      new THREE.Vector2(2.53, -0.73),
+      new THREE.Vector2(2.43, -0.44),
+      new THREE.Vector2(2.31, -0.14),
+      new THREE.Vector2(2.26, -0.07),
+      new THREE.Vector2(2.28, -0.04),
+      new THREE.Vector2(0, -0.04),
+    ];
+    const geom = new THREE.LatheGeometry(points, 72);
+    geom.computeVertexNormals();
+    return geom;
+  }, []);
+
+  useEffect(() => () => pedestalGeometry.dispose(), [pedestalGeometry]);
+
   // 6 materials for the photo strip standee box (front & back show the decorated strip)
   const stripMaterials = useMemo(() => {
     const edgeMat = new THREE.MeshStandardMaterial({ color: '#fef9c3', roughness: 0.45 });
@@ -387,60 +429,122 @@ export function SnowGlobeScene({
 
   return (
     <>
-      {/* Studio Holiday Lighting */}
-      <ambientLight intensity={0.85} />
+      {/* Studio Holiday Lighting + Procedural IBL Environment for crisp glass & gold reflections */}
+      <Environment resolution={256}>
+        <group rotation={[-Math.PI / 3, 0, 0]}>
+          <Lightformer
+            form="rect"
+            intensity={2.4}
+            color="#fffbeb"
+            position={[0, 5, 2]}
+            scale={[6, 3, 1]}
+          />
+          <Lightformer
+            form="circle"
+            intensity={1.8}
+            color="#fde68a"
+            position={[5, 2, 3]}
+            scale={3}
+          />
+          <Lightformer
+            form="rect"
+            intensity={1.4}
+            color="#bae6fd"
+            position={[-6, 1, -2]}
+            scale={[4, 4, 1]}
+          />
+          <Lightformer
+            form="ring"
+            intensity={0.9}
+            color="#f7f3e3"
+            position={[0, -4, 0]}
+            rotation={[Math.PI / 2, 0, 0]}
+            scale={5}
+          />
+        </group>
+      </Environment>
+
+      <ambientLight intensity={0.65} />
       <directionalLight
         position={[4.5, 7.5, 5.5]}
-        intensity={1.55}
+        intensity={1.65}
         castShadow
         shadow-mapSize={[1024, 1024]}
       />
-      <directionalLight position={[-5, 3, -4]} intensity={0.55} color="#bae6fd" />
+      <directionalLight position={[-5, 3, -4]} intensity={0.6} color="#bae6fd" />
       <pointLight position={[1.2, 1.0, 1.5]} intensity={0.65} color="#fde68a" distance={5} />
 
       <group ref={rootGroupRef} position={[0, -0.52, 0]} name="MerrySnowGlobe">
         {/* SCULPTED PEDESTAL BASE (proportionally narrower than the glass dome) */}
         <group name="GlobeBase">
-          <mesh position={[0, -0.44, 0]} castShadow receiveShadow>
-            <cylinderGeometry args={[2.28, 2.58, 0.8, 64]} />
-            <meshStandardMaterial color={baseColor.hex} roughness={0.34} metalness={0.22} />
+          <mesh geometry={pedestalGeometry} castShadow receiveShadow>
+            <meshPhysicalMaterial
+              color={baseColor.hex}
+              roughness={0.28}
+              metalness={0.25}
+              clearcoat={0.28}
+              clearcoatRoughness={0.22}
+            />
           </mesh>
 
           {/* Curved Gold Engraving Band rotated 180deg (Math.PI) so u=0.5 faces dead-center front (+Z) */}
           <mesh position={[0, -0.44, 0]} rotation={[0, Math.PI, 0]} name="BaseEngraving">
-            <cylinderGeometry args={[2.31, 2.605, 0.72, 64, 1, true]} />
+            <cylinderGeometry args={[2.33, 2.575, 0.68, 72, 1, true]} />
             <meshStandardMaterial
               map={engravingTexture}
               transparent
               alphaTest={0.05}
-              roughness={0.28}
-              metalness={0.6}
+              roughness={0.24}
+              metalness={0.68}
             />
           </mesh>
 
-          {/* Top & Bottom Gold Trim Rings */}
+          {/* Top, Mid-plinth & Bottom Gold Trim Rings */}
           <mesh position={[0, -0.04, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-            <torusGeometry args={[2.27, 0.065, 16, 72]} />
-            <meshStandardMaterial color={baseColor.rim} metalness={0.82} roughness={0.22} />
+            <torusGeometry args={[2.27, 0.065, 18, 72]} />
+            <meshStandardMaterial color={baseColor.rim} metalness={0.86} roughness={0.18} />
+          </mesh>
+          <mesh position={[0, -0.74, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[2.54, 0.025, 12, 72]} />
+            <meshStandardMaterial color={baseColor.rim} metalness={0.86} roughness={0.2} />
           </mesh>
           <mesh position={[0, -0.84, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[2.58, 0.065, 16, 72]} />
-            <meshStandardMaterial color={baseColor.rim} metalness={0.82} roughness={0.22} />
+            <torusGeometry args={[2.59, 0.065, 18, 72]} />
+            <meshStandardMaterial color={baseColor.rim} metalness={0.86} roughness={0.18} />
           </mesh>
 
-          {/* Snowy Inner Stage Floor */}
+          {/* Snowy Inner Stage Floor + gentle perimeter snowdrifts */}
           <mesh position={[0, -0.02, 0]} receiveShadow>
             <cylinderGeometry args={[2.18, 2.22, 0.1, 64]} />
-            <meshStandardMaterial color="#f8fafc" roughness={0.7} />
+            <meshStandardMaterial color="#f8fafc" roughness={0.62} />
           </mesh>
+          {[
+            { pos: [-1.45, -0.03, 0.65], scale: [0.65, 0.14, 0.52] },
+            { pos: [1.35, -0.03, -0.68], scale: [0.7, 0.15, 0.55] },
+            { pos: [-0.85, -0.03, -1.25], scale: [0.6, 0.13, 0.48] },
+          ].map((drift, idx) => (
+            <mesh
+              key={idx}
+              position={drift.pos as [number, number, number]}
+              scale={drift.scale as [number, number, number]}
+              receiveShadow
+            >
+              <sphereGeometry args={[1, 20, 14]} />
+              <meshStandardMaterial color="#f8fafc" roughness={0.6} />
+            </mesh>
+          ))}
         </group>
 
         {/* CENTERPIECE: 3D PHOTO STRIP STANDEE */}
         <group position={[0, 0.02, -0.14]} name="PhotoStripStandee">
-          {/* Small stand slot holder (also great for 3D printing!) */}
-          <mesh position={[0, 0.07, 0]} castShadow receiveShadow>
-            <boxGeometry args={[1.18, 0.14, 0.24]} />
-            <meshStandardMaterial color="#e2e8f0" roughness={0.55} />
+          {/* Sculpted stand slot holder with brass end-caps */}
+          <mesh position={[0, 0.065, 0]} castShadow receiveShadow>
+            <boxGeometry args={[1.18, 0.13, 0.24]} />
+            <meshStandardMaterial color="#f1f5f9" roughness={0.42} metalness={0.08} />
+          </mesh>
+          <mesh position={[0, 0.13, 0]} castShadow>
+            <boxGeometry args={[1.22, 0.025, 0.26]} />
+            <meshStandardMaterial color={baseColor.rim} metalness={0.82} roughness={0.22} />
           </mesh>
           {/* The decorated 4-photo strip */}
           <mesh position={[0, 1.66, 0]} material={stripMaterials} castShadow receiveShadow>
@@ -481,16 +585,18 @@ export function SnowGlobeScene({
 
         {/* TRANSLUCENT GLASS DOME (Excluded from STL print mesh automatically via name) */}
         <mesh position={[0, DOME_CENTER_Y, 0]} name="GlassDome">
-          <sphereGeometry args={[DOME_RADIUS, 48, 36]} />
+          <sphereGeometry args={[DOME_RADIUS, 56, 42]} />
           <meshPhysicalMaterial
             color="#e0f2fe"
             transparent
-            opacity={0.18}
-            roughness={0.08}
-            metalness={0.05}
-            reflectivity={0.9}
+            opacity={0.16}
+            roughness={0.05}
+            metalness={0.04}
+            ior={1.45}
+            reflectivity={0.95}
             clearcoat={1}
-            clearcoatRoughness={0.06}
+            clearcoatRoughness={0.04}
+            envMapIntensity={1.4}
             depthWrite={false}
           />
         </mesh>
@@ -509,7 +615,7 @@ export function SnowGlobeScene({
         target={[0, 0.58, 0]}
         enablePan={false}
         minDistance={6.0}
-        maxDistance={14.5}
+        maxDistance={24}
         minPolarAngle={Math.PI * 0.14}
         maxPolarAngle={Math.PI * 0.54}
         autoRotate={globe.autoRotate && forceSpinSpeed === 0 && !pauseAutoRotate}

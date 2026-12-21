@@ -146,18 +146,20 @@ export function SnowGlobeStep() {
         )}
 
         <div
-          className={`relative flex flex-1 flex-col overflow-hidden bg-gradient-to-b from-pine-850/90 via-pine-900/95 to-pine-950 ${
+          className={`relative flex flex-col overflow-hidden bg-gradient-to-b from-pine-850/90 via-pine-900/95 to-pine-950 ${
             cleanView
-              ? 'h-full w-full pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]'
-              : 'h-[50vh] min-h-[380px] rounded-2xl sm:h-[58vh] md:border md:border-festive-cream/10 md:shadow-festive lg:h-auto lg:min-h-[540px]'
+              ? 'h-full w-full flex-1 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]'
+              : 'h-[50vh] min-h-[360px] max-h-[50vh] rounded-2xl sm:h-[58vh] sm:max-h-[58vh] md:border md:border-festive-cream/10 md:shadow-festive lg:h-auto lg:max-h-none lg:min-h-[540px] lg:flex-1'
           }`}
         >
           {cleanView && (
-            <div className="pointer-events-none absolute inset-x-0 top-[max(1.5rem,env(safe-area-inset-top))] z-10 text-center">
-              <p className="font-festive text-3xl text-festive-cream drop-shadow">
+            <div className="pointer-events-none absolute inset-x-14 top-[max(1.25rem,env(safe-area-inset-top))] z-10 text-center md:inset-x-6">
+              <p className="font-festive text-2xl text-festive-cream drop-shadow sm:text-3xl">
                 {t.brand}
               </p>
-              <p className="mt-1 text-xs text-festive-gold/80">{t.globe.cleanViewHint}</p>
+              <p className="mx-auto mt-1 max-w-[240px] text-[11px] leading-snug text-festive-gold/85 sm:max-w-md sm:text-xs">
+                {t.globe.cleanViewHint}
+              </p>
             </div>
           )}
 
@@ -256,8 +258,8 @@ export function SnowGlobeStep() {
 
           <div
             ref={canvasContainerRef}
-            className={`w-full flex-1 touch-none cursor-grab active:cursor-grabbing ${
-              cleanView ? 'h-full' : 'min-h-[360px] lg:min-h-[480px]'
+            className={`relative min-h-0 w-full flex-1 touch-none cursor-grab active:cursor-grabbing ${
+              cleanView ? 'h-full' : 'lg:min-h-[480px]'
             }`}
           >
             <WebGLErrorBoundary>
@@ -266,12 +268,14 @@ export function SnowGlobeStep() {
                 dpr={[1, 2]}
                 camera={{ position: [0, 2.35, 10.1], fov: 38 }}
                 gl={{ preserveDrawingBuffer: true, antialias: true, alpha: true }}
+                style={{ width: '100%', height: '100%' }}
               >
                 <SnowGlobeScene
                   exportGroupRef={exportGroupRef}
                   snapToFrontRef={snapToFrontRef}
                   forceSpinSpeed={recordSpinSpeed}
                   pauseAutoRotate={previewModalMode !== null}
+                  cleanView={cleanView}
                 />
               </Canvas>
             </WebGLErrorBoundary>
