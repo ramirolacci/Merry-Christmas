@@ -118,5 +118,5 @@ El proyecto incluye [netlify.toml](netlify.toml) listo para producción:
 ---
 
 <div align="center">
-  <sub>Desarrollada por <a href="https://waveframe.com.ar/"><strong>WaveFrame Studio</strong></a> · Merry Globe v1.0</sub>
+  <sub>Desarrollada con 💚<strong>Feliz Navidad 🎄</strong></a> · Merry Globe v1.0</sub>
 </div>
