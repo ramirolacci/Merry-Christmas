@@ -16,6 +16,7 @@ import {
 import { GLOBE_BASE_COLORS } from '../../data/frames';
 import {
   DEFAULT_FIGURINE_POSITIONS,
+  DEFAULT_FIGURINE_ROTATIONS,
   useBoothStore,
   type DraggableFigurineId,
   type GlobeFigurines,
@@ -161,10 +162,11 @@ export function SnowGlobeStep() {
       const cur = globe.figurinePositions[id];
       const def = DEFAULT_FIGURINE_POSITIONS[id];
       const rot = globe.figurineRotations[id] ?? 0;
+      const defRot = DEFAULT_FIGURINE_ROTATIONS[id] ?? 0;
       return (
         Math.abs(cur[0] - def[0]) > 0.01 ||
         Math.abs(cur[1] - def[1]) > 0.01 ||
-        Math.abs(rot) > 0.01
+        Math.abs(rot - defRot) > 0.01
       );
     },
   );
