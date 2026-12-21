@@ -38,6 +38,47 @@ export interface GlobeFigurines {
   lantern: boolean;
 }
 
+export type DraggableFigurineId =
+  | 'tree1'
+  | 'tree2'
+  | 'tree3'
+  | 'reindeer'
+  | 'house'
+  | 'penguin'
+  | 'snowman'
+  | 'candle'
+  | 'gifts'
+  | 'giftsFront'
+  | 'lantern';
+
+export const DEFAULT_FIGURINE_POSITIONS: Record<DraggableFigurineId, [number, number]> = {
+  tree1: [-1.22, -0.28],
+  tree2: [-0.68, 0.45],
+  tree3: [0.65, -0.95],
+  reindeer: [-1.35, 0.72],
+  house: [1.08, -0.22],
+  penguin: [-1.12, -0.88],
+  snowman: [1.46, 0.72],
+  candle: [0.82, 1.08],
+  gifts: [-0.12, -1.05],
+  giftsFront: [0.08, 1.16],
+  lantern: [-0.68, -0.68],
+};
+
+export const DEFAULT_FIGURINE_ROTATIONS: Record<DraggableFigurineId, number> = {
+  tree1: 0,
+  tree2: 0,
+  tree3: 0,
+  reindeer: -0.95,
+  house: 0,
+  penguin: -2.65,
+  snowman: 0,
+  candle: 0,
+  gifts: 0,
+  giftsFront: 0,
+  lantern: 0,
+};
+
 export interface GlobeConfig {
   baseColorId: string;
   snowIntensity: number; // 0.3 .. 2.0
@@ -45,6 +86,8 @@ export interface GlobeConfig {
   shakeCount: number;
   showWatermark: boolean;
   figurines: GlobeFigurines;
+  figurinePositions: Record<DraggableFigurineId, [number, number]>;
+  figurineRotations: Record<DraggableFigurineId, number>;
 }
 
 export interface PhotoCrop {
@@ -118,6 +161,10 @@ export interface BoothState {
 
   updateGlobe: (patch: Partial<GlobeConfig>) => void;
   toggleFigurine: (key: keyof GlobeFigurines) => void;
+  setFigurinePosition: (id: DraggableFigurineId, pos: [number, number]) => void;
+  setFigurineRotation: (id: DraggableFigurineId, rad: number) => void;
+  rotateFigurine: (id: DraggableFigurineId, deltaRad: number) => void;
+  resetFigurinePositions: () => void;
   triggerShake: () => void;
 }
 
@@ -164,15 +211,17 @@ export const useBoothStore = create<BoothState>((set) => ({
     shakeCount: 0,
     showWatermark: true,
     figurines: {
-      trees: true,
-      reindeer: true,
-      house: true,
-      penguin: true,
-      snowman: true,
-      candle: true,
-      gifts: true,
-      lantern: true,
+      trees: false,
+      reindeer: false,
+      house: false,
+      penguin: false,
+      snowman: false,
+      candle: false,
+      gifts: false,
+      lantern: false,
     },
+    figurinePositions: { ...DEFAULT_FIGURINE_POSITIONS },
+    figurineRotations: { ...DEFAULT_FIGURINE_ROTATIONS },
   },
 
   setLanguage: (language) => set({ language }),
@@ -314,6 +363,48 @@ export const useBoothStore = create<BoothState>((set) => ({
           ...state.globe.figurines,
           [key]: !state.globe.figurines[key],
         },
+      },
+    })),
+
+  setFigurinePosition: (id, pos) =>
+    set((state) => ({
+      globe: {
+        ...state.globe,
+        figurinePositions: {
+          ...state.globe.figurinePositions,
+          [id]: pos,
+        },
+      },
+    })),
+
+  setFigurineRotation: (id, rad) =>
+    set((state) => ({
+      globe: {
+        ...state.globe,
+        figurineRotations: {
+          ...state.globe.figurineRotations,
+          [id]: rad,
+        },
+      },
+    })),
+
+  rotateFigurine: (id, deltaRad) =>
+    set((state) => ({
+      globe: {
+        ...state.globe,
+        figurineRotations: {
+          ...state.globe.figurineRotations,
+          [id]: (state.globe.figurineRotations[id] ?? 0) + deltaRad,
+        },
+      },
+    })),
+
+  resetFigurinePositions: () =>
+    set((state) => ({
+      globe: {
+        ...state.globe,
+        figurinePositions: { ...DEFAULT_FIGURINE_POSITIONS },
+        figurineRotations: { ...DEFAULT_FIGURINE_ROTATIONS },
       },
     })),
 

@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, type ComponentRef, type ReactNode } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { ContactShadows, Environment, Lightformer, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { GLOBE_BASE_COLORS } from '../../data/frames';
-import { useBoothStore } from '../../store/useBoothStore';
+import { useBoothStore, type DraggableFigurineId } from '../../store/useBoothStore';
 import {
   STRIP_HEIGHT,
   STRIP_WIDTH,
@@ -186,7 +186,7 @@ function FallingSnow({
   });
 
   return (
-    <points ref={pointsRef} name="SnowParticles">
+    <points ref={pointsRef} name="SnowParticles" raycast={() => null}>
       <bufferGeometry>
         <bufferAttribute
           attach="attributes-position"
@@ -241,20 +241,146 @@ function AnimatedFigurineSlot({
   return <group ref={grpRef}>{children}</group>;
 }
 
+function clampFigurinePos(x: number, z: number): [number, number] {
+  let cx = x;
+  let cz = z;
+
+  // Keep outside the center photo strip standee footprint
+  const halfW = 0.72;
+  const minZ = -0.34;
+  const maxZ = 0.14;
+  if (Math.abs(cx) < halfW && cz > minZ && cz < maxZ) {
+    const pushX = cx >= 0 ? halfW - cx : -halfW - cx;
+    const pushZ = cz - minZ < maxZ - cz ? minZ - cz : maxZ - cz;
+    if (Math.abs(pushX) < Math.abs(pushZ)) {
+      cx += pushX;
+    } else {
+      cz += pushZ;
+    }
+  }
+
+  // Keep within the circular snow stage inside the glass dome
+  const maxR = 1.82;
+  const r = Math.hypot(cx, cz);
+  if (r > maxR) {
+    const scale = maxR / r;
+    cx *= scale;
+    cz *= scale;
+  }
+
+  return [Number(cx.toFixed(3)), Number(cz.toFixed(3))];
+}
+
+function DraggableFigurine({
+  id,
+  pos,
+  rotY,
+  allowDrag,
+  allowSelect,
+  selected,
+  onSelect,
+  onStartDrag,
+  children,
+}: {
+  id: DraggableFigurineId;
+  pos: [number, number];
+  rotY: number;
+  allowDrag: boolean;
+  allowSelect: boolean;
+  selected: boolean;
+  onSelect?: (id: DraggableFigurineId) => void;
+  onStartDrag: (id: DraggableFigurineId, e: ThreeEvent<PointerEvent>) => void;
+  children: ReactNode;
+}) {
+  const [hovered, setHovered] = useState(false);
+
+  useEffect(() => {
+    if (!allowDrag && hovered) setHovered(false);
+  }, [allowDrag, hovered]);
+
+  return (
+    <group
+      position={[pos[0], 0.02, pos[1]]}
+      rotation={[0, rotY, 0]}
+      onClick={
+        allowSelect
+          ? (e) => {
+              e.stopPropagation();
+              onSelect?.(id);
+            }
+          : undefined
+      }
+      onPointerOver={
+        allowDrag
+          ? (e) => {
+              if (e.pointerType === 'touch') return;
+              e.stopPropagation();
+              setHovered(true);
+              document.body.style.cursor = 'grab';
+            }
+          : undefined
+      }
+      onPointerOut={
+        allowDrag
+          ? () => {
+              setHovered(false);
+              if (document.body.style.cursor === 'grab') {
+                document.body.style.cursor = '';
+              }
+            }
+          : undefined
+      }
+      onPointerDown={
+        allowDrag
+          ? (e) => {
+              if (e.pointerType === 'touch' || e.button !== 0) return;
+              e.stopPropagation();
+              onSelect?.(id);
+              onStartDrag(id, e);
+            }
+          : undefined
+      }
+    >
+      {((allowDrag && hovered) || (allowSelect && selected)) && (
+        <mesh position={[0, 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]} name="DragHighlightRing">
+          <ringGeometry args={[0.38, 0.43, 32]} />
+          <meshBasicMaterial
+            color="#ecc44d"
+            transparent
+            opacity={selected ? 0.9 : 0.65}
+            depthWrite={false}
+          />
+        </mesh>
+      )}
+      {children}
+    </group>
+  );
+}
+
 interface SnowGlobeSceneProps {
   exportGroupRef?: React.MutableRefObject<THREE.Group | null>;
   snapToFrontRef?: React.MutableRefObject<(() => void) | null>;
+  dropFigurineAtRef?: React.MutableRefObject<
+    ((id: DraggableFigurineId, clientX: number, clientY: number) => void) | null
+  >;
   forceSpinSpeed?: number;
   pauseAutoRotate?: boolean;
   cleanView?: boolean;
+  allowFigurineDrag?: boolean;
+  selectedFigurineId?: DraggableFigurineId | null;
+  onSelectFigurine?: (id: DraggableFigurineId | null) => void;
 }
 
 export function SnowGlobeScene({
   exportGroupRef,
   snapToFrontRef,
+  dropFigurineAtRef,
   forceSpinSpeed = 0,
   pauseAutoRotate = false,
   cleanView = false,
+  allowFigurineDrag = false,
+  selectedFigurineId = null,
+  onSelectFigurine,
 }: SnowGlobeSceneProps) {
   const { camera, gl, scene, size } = useThree();
   const controlsRef = useRef<ComponentRef<typeof OrbitControls> | null>(null);
@@ -265,13 +391,108 @@ export function SnowGlobeScene({
   const strokes = useBoothStore((s) => s.strokes);
   const stickers = useBoothStore((s) => s.stickers);
   const globe = useBoothStore((s) => s.globe);
+  const setFigurinePosition = useBoothStore((s) => s.setFigurinePosition);
 
   const rootGroupRef = useRef<THREE.Group | null>(null);
   const shakeImpulseRef = useRef(0);
   const lastShakeCountRef = useRef(globe.shakeCount);
+  const dragStateRef = useRef<{
+    id: DraggableFigurineId;
+    offsetX: number;
+    offsetZ: number;
+  } | null>(null);
+  const raycasterRef = useMemo(() => new THREE.Raycaster(), []);
+  const snowPlaneRef = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 1, 0), 0.5), []);
+
+  const handleStartFigurineDrag = (id: DraggableFigurineId, e: ThreeEvent<PointerEvent>) => {
+    if (!allowFigurineDrag || !rootGroupRef.current) return;
+    const hitWorld = new THREE.Vector3();
+    if (!e.ray.intersectPlane(snowPlaneRef, hitWorld)) return;
+    const hitLocal = rootGroupRef.current.worldToLocal(hitWorld.clone());
+    const cur = globe.figurinePositions[id];
+
+    dragStateRef.current = {
+      id,
+      offsetX: cur[0] - hitLocal.x,
+      offsetZ: cur[1] - hitLocal.z,
+    };
+    if (controlsRef.current) {
+      controlsRef.current.enabled = false;
+    }
+    document.body.style.cursor = 'grabbing';
+  };
+
+  useEffect(() => {
+    if (!allowFigurineDrag) return;
+
+    const onPointerMove = (ev: PointerEvent) => {
+      const drag = dragStateRef.current;
+      const root = rootGroupRef.current;
+      if (!drag || !root) return;
+
+      const rect = gl.domElement.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const ndc = new THREE.Vector2(
+        ((ev.clientX - rect.left) / rect.width) * 2 - 1,
+        -((ev.clientY - rect.top) / rect.height) * 2 + 1,
+      );
+      raycasterRef.setFromCamera(ndc, camera);
+      const hitWorld = new THREE.Vector3();
+      if (!raycasterRef.ray.intersectPlane(snowPlaneRef, hitWorld)) return;
+      const hitLocal = root.worldToLocal(hitWorld.clone());
+
+      const clamped = clampFigurinePos(hitLocal.x + drag.offsetX, hitLocal.z + drag.offsetZ);
+      setFigurinePosition(drag.id, clamped);
+    };
+
+    const onPointerUp = () => {
+      if (!dragStateRef.current) return;
+      dragStateRef.current = null;
+      if (controlsRef.current) {
+        controlsRef.current.enabled = true;
+      }
+      document.body.style.cursor = '';
+    };
+
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+      if (controlsRef.current) {
+        controlsRef.current.enabled = true;
+      }
+      document.body.style.cursor = '';
+    };
+  }, [allowFigurineDrag, camera, gl, raycasterRef, snowPlaneRef, setFigurinePosition]);
 
   const baseColor =
     GLOBE_BASE_COLORS.find((c) => c.id === globe.baseColorId) ?? GLOBE_BASE_COLORS[0];
+
+  useEffect(() => {
+    if (!dropFigurineAtRef) return;
+    dropFigurineAtRef.current = (id, clientX, clientY) => {
+      const root = rootGroupRef.current;
+      if (!root) return;
+      const rect = gl.domElement.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const ndc = new THREE.Vector2(
+        ((clientX - rect.left) / rect.width) * 2 - 1,
+        -((clientY - rect.top) / rect.height) * 2 + 1,
+      );
+      raycasterRef.setFromCamera(ndc, camera);
+      const hitWorld = new THREE.Vector3();
+      if (!raycasterRef.ray.intersectPlane(snowPlaneRef, hitWorld)) return;
+      const hitLocal = root.worldToLocal(hitWorld.clone());
+      const clamped = clampFigurinePos(hitLocal.x, hitLocal.z);
+      setFigurinePosition(id, clamped);
+    };
+    return () => {
+      dropFigurineAtRef.current = null;
+    };
+  }, [dropFigurineAtRef, camera, gl, raycasterRef, snowPlaneRef, setFigurinePosition]);
 
   // Trigger gentle snow swirl burst whenever globe.shakeCount increments
   useEffect(() => {
@@ -552,39 +773,161 @@ export function SnowGlobeScene({
           </mesh>
         </group>
 
-        {/* HOLIDAY 3D FIGURINES with smooth elastic pop-in animation */}
+        {/* HOLIDAY 3D FIGURINES with smooth elastic pop-in animation (draggable on Desktop) */}
         <AnimatedFigurineSlot active={globe.figurines.trees}>
-          <ChristmasTree position={[-1.28, 0.02, 0.18]} scale={0.76} />
-          <ChristmasTree position={[-0.68, 0.02, 0.94]} scale={0.95} />
-          <ChristmasTree position={[0.42, 0.02, -0.84]} scale={0.7} />
+          <DraggableFigurine
+            id="tree1"
+            pos={globe.figurinePositions.tree1}
+            rotY={globe.figurineRotations.tree1}
+            allowDrag={allowFigurineDrag}
+            allowSelect={Boolean(onSelectFigurine)}
+            selected={selectedFigurineId === 'tree1'}
+            onSelect={onSelectFigurine}
+            onStartDrag={handleStartFigurineDrag}
+          >
+            <ChristmasTree position={[0, 0, 0]} scale={0.76} />
+          </DraggableFigurine>
+          <DraggableFigurine
+            id="tree2"
+            pos={globe.figurinePositions.tree2}
+            rotY={globe.figurineRotations.tree2}
+            allowDrag={allowFigurineDrag}
+            allowSelect={Boolean(onSelectFigurine)}
+            selected={selectedFigurineId === 'tree2'}
+            onSelect={onSelectFigurine}
+            onStartDrag={handleStartFigurineDrag}
+          >
+            <ChristmasTree position={[0, 0, 0]} scale={0.95} />
+          </DraggableFigurine>
+          <DraggableFigurine
+            id="tree3"
+            pos={globe.figurinePositions.tree3}
+            rotY={globe.figurineRotations.tree3}
+            allowDrag={allowFigurineDrag}
+            allowSelect={Boolean(onSelectFigurine)}
+            selected={selectedFigurineId === 'tree3'}
+            onSelect={onSelectFigurine}
+            onStartDrag={handleStartFigurineDrag}
+          >
+            <ChristmasTree position={[0, 0, 0]} scale={0.7} />
+          </DraggableFigurine>
         </AnimatedFigurineSlot>
         <AnimatedFigurineSlot active={globe.figurines.reindeer}>
-          <ReindeerFigurine position={[0.24, 0.02, 0.62]} rotation={[0, -0.35, 0]} />
+          <DraggableFigurine
+            id="reindeer"
+            pos={globe.figurinePositions.reindeer}
+            rotY={globe.figurineRotations.reindeer}
+            allowDrag={allowFigurineDrag}
+            allowSelect={Boolean(onSelectFigurine)}
+            selected={selectedFigurineId === 'reindeer'}
+            onSelect={onSelectFigurine}
+            onStartDrag={handleStartFigurineDrag}
+          >
+            <ReindeerFigurine position={[0, 0, 0]} rotation={[0, -0.35, 0]} />
+          </DraggableFigurine>
         </AnimatedFigurineSlot>
         <AnimatedFigurineSlot active={globe.figurines.house}>
-          <WinterHouse position={[1.0, 0.02, -0.04]} rotation={[0, -0.45, 0]} />
+          <DraggableFigurine
+            id="house"
+            pos={globe.figurinePositions.house}
+            rotY={globe.figurineRotations.house}
+            allowDrag={allowFigurineDrag}
+            allowSelect={Boolean(onSelectFigurine)}
+            selected={selectedFigurineId === 'house'}
+            onSelect={onSelectFigurine}
+            onStartDrag={handleStartFigurineDrag}
+          >
+            <WinterHouse position={[0, 0, 0]} rotation={[0, -0.45, 0]} />
+          </DraggableFigurine>
         </AnimatedFigurineSlot>
         <AnimatedFigurineSlot active={globe.figurines.penguin}>
-          <PenguinFigurine position={[0.96, 0.02, 0.84]} rotation={[0, -0.32, 0]} />
+          <DraggableFigurine
+            id="penguin"
+            pos={globe.figurinePositions.penguin}
+            rotY={globe.figurineRotations.penguin}
+            allowDrag={allowFigurineDrag}
+            allowSelect={Boolean(onSelectFigurine)}
+            selected={selectedFigurineId === 'penguin'}
+            onSelect={onSelectFigurine}
+            onStartDrag={handleStartFigurineDrag}
+          >
+            <PenguinFigurine position={[0, 0, 0]} rotation={[0, -0.32, 0]} />
+          </DraggableFigurine>
         </AnimatedFigurineSlot>
         <AnimatedFigurineSlot active={globe.figurines.snowman}>
-          <SnowmanFigurine position={[1.42, 0.02, 0.48]} rotation={[0, -0.5, 0]} />
+          <DraggableFigurine
+            id="snowman"
+            pos={globe.figurinePositions.snowman}
+            rotY={globe.figurineRotations.snowman}
+            allowDrag={allowFigurineDrag}
+            allowSelect={Boolean(onSelectFigurine)}
+            selected={selectedFigurineId === 'snowman'}
+            onSelect={onSelectFigurine}
+            onStartDrag={handleStartFigurineDrag}
+          >
+            <SnowmanFigurine position={[0, 0, 0]} rotation={[0, -0.5, 0]} />
+          </DraggableFigurine>
         </AnimatedFigurineSlot>
         <AnimatedFigurineSlot active={globe.figurines.candle}>
-          <CandleFigurine position={[0.6, 0.02, 1.24]} />
+          <DraggableFigurine
+            id="candle"
+            pos={globe.figurinePositions.candle}
+            rotY={globe.figurineRotations.candle}
+            allowDrag={allowFigurineDrag}
+            allowSelect={Boolean(onSelectFigurine)}
+            selected={selectedFigurineId === 'candle'}
+            onSelect={onSelectFigurine}
+            onStartDrag={handleStartFigurineDrag}
+          >
+            <CandleFigurine position={[0, 0, 0]} />
+          </DraggableFigurine>
         </AnimatedFigurineSlot>
         <AnimatedFigurineSlot active={globe.figurines.gifts}>
-          <GiftPileFigurine position={[-0.08, 0.02, -1.16]} rotation={[0, 0.12, 0]} />
+          <DraggableFigurine
+            id="gifts"
+            pos={globe.figurinePositions.gifts}
+            rotY={globe.figurineRotations.gifts}
+            allowDrag={allowFigurineDrag}
+            allowSelect={Boolean(onSelectFigurine)}
+            selected={selectedFigurineId === 'gifts'}
+            onSelect={onSelectFigurine}
+            onStartDrag={handleStartFigurineDrag}
+          >
+            <GiftPileFigurine position={[0, 0, 0]} rotation={[0, 0.12, 0]} />
+          </DraggableFigurine>
+          <DraggableFigurine
+            id="giftsFront"
+            pos={globe.figurinePositions.giftsFront}
+            rotY={globe.figurineRotations.giftsFront}
+            allowDrag={allowFigurineDrag}
+            allowSelect={Boolean(onSelectFigurine)}
+            selected={selectedFigurineId === 'giftsFront'}
+            onSelect={onSelectFigurine}
+            onStartDrag={handleStartFigurineDrag}
+          >
+            <GiftPileFigurine position={[0, 0, 0]} rotation={[0, -0.35, 0]} />
+          </DraggableFigurine>
         </AnimatedFigurineSlot>
         <AnimatedFigurineSlot active={globe.figurines.lantern}>
-          <LanternFigurine position={[-0.96, 0.02, -0.94]} />
+          <DraggableFigurine
+            id="lantern"
+            pos={globe.figurinePositions.lantern}
+            rotY={globe.figurineRotations.lantern}
+            allowDrag={allowFigurineDrag}
+            allowSelect={Boolean(onSelectFigurine)}
+            selected={selectedFigurineId === 'lantern'}
+            onSelect={onSelectFigurine}
+            onStartDrag={handleStartFigurineDrag}
+          >
+            <LanternFigurine position={[0, 0, 0]} />
+          </DraggableFigurine>
         </AnimatedFigurineSlot>
 
         {/* FALLING 3D SNOWFLAKES */}
         <FallingSnow intensity={globe.snowIntensity} shakeImpulseRef={shakeImpulseRef} />
 
         {/* TRANSLUCENT GLASS DOME (Excluded from STL print mesh automatically via name) */}
-        <mesh position={[0, DOME_CENTER_Y, 0]} name="GlassDome">
+        <mesh position={[0, DOME_CENTER_Y, 0]} name="GlassDome" raycast={() => null}>
           <sphereGeometry args={[DOME_RADIUS, 56, 42]} />
           <meshPhysicalMaterial
             color="#e0f2fe"

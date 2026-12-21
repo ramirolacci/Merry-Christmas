@@ -10,36 +10,36 @@ import {
   Snowflake,
   Maximize2,
   Minimize2,
-  Trees,
-  Home,
-  Flame,
-  Bird,
-  Sparkles,
-  UserRound,
-  Gift,
-  LampFloor,
+  RotateCcw,
+  X,
 } from 'lucide-react';
 import { GLOBE_BASE_COLORS } from '../../data/frames';
-import { useBoothStore, type GlobeFigurines } from '../../store/useBoothStore';
+import {
+  DEFAULT_FIGURINE_POSITIONS,
+  useBoothStore,
+  type DraggableFigurineId,
+  type GlobeFigurines,
+} from '../../store/useBoothStore';
 import { useTranslation } from '../../i18n/useTranslation';
 import {
   generateStoryCardPng,
   shareOrDownloadFile,
 } from '../../utils/export3d';
 import { generateDemoPhotos } from '../../utils/demoPhotos';
+import { FigurineIcon } from './FigurineIcon';
 import { SnowGlobeScene } from './SnowGlobeScene';
 import { StoryPreviewModal } from './StoryPreviewModal';
 import { WebGLErrorBoundary } from './WebGLErrorBoundary';
 
-const FIGURINE_ITEMS: { key: keyof GlobeFigurines; icon: typeof Trees }[] = [
-  { key: 'trees', icon: Trees },
-  { key: 'reindeer', icon: Sparkles },
-  { key: 'house', icon: Home },
-  { key: 'penguin', icon: Bird },
-  { key: 'snowman', icon: UserRound },
-  { key: 'candle', icon: Flame },
-  { key: 'gifts', icon: Gift },
-  { key: 'lantern', icon: LampFloor },
+const FIGURINE_KEYS: (keyof GlobeFigurines)[] = [
+  'trees',
+  'reindeer',
+  'house',
+  'penguin',
+  'snowman',
+  'candle',
+  'gifts',
+  'lantern',
 ];
 
 export function SnowGlobeStep() {
@@ -54,18 +54,126 @@ export function SnowGlobeStep() {
   const setGlobeCaption = useBoothStore((s) => s.setGlobeCaption);
   const updateGlobe = useBoothStore((s) => s.updateGlobe);
   const toggleFigurine = useBoothStore((s) => s.toggleFigurine);
+  const setFigurineRotation = useBoothStore((s) => s.setFigurineRotation);
+  const resetFigurinePositions = useBoothStore((s) => s.resetFigurinePositions);
   const triggerShake = useBoothStore((s) => s.triggerShake);
   const setActiveStep = useBoothStore((s) => s.setActiveStep);
 
   const canvasContainerRef = useRef<HTMLDivElement | null>(null);
   const exportGroupRef = useRef<THREE.Group | null>(null);
   const snapToFrontRef = useRef<(() => void) | null>(null);
+  const dropFigurineAtRef = useRef<
+    ((id: DraggableFigurineId, clientX: number, clientY: number) => void) | null
+  >(null);
 
   const [recordSpinSpeed, setRecordSpinSpeed] = useState(0);
   const [cleanView, setCleanView] = useState(false);
   const [previewModalMode, setPreviewModalMode] = useState<'photo' | 'video' | null>(null);
+  const [selectedFigurineId, setSelectedFigurineId] = useState<DraggableFigurineId | null>(null);
+  const [draggingPalette, setDraggingPalette] = useState<{
+    key: keyof GlobeFigurines;
+    x: number;
+    y: number;
+  } | null>(null);
   const [showSnowPopup, setShowSnowPopup] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true,
+  );
   const snowPopupTimerRef = useRef<number | null>(null);
+  const paletteDragRef = useRef<{
+    key: keyof GlobeFigurines;
+    startX: number;
+    startY: number;
+    active: boolean;
+  } | null>(null);
+  const suppressNextClickRef = useRef(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)');
+    const sync = () => setIsDesktop(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  useEffect(() => {
+    if (!isDesktop) return;
+
+    const onPointerMove = (ev: PointerEvent) => {
+      const drag = paletteDragRef.current;
+      if (!drag) return;
+      if (!drag.active && Math.hypot(ev.clientX - drag.startX, ev.clientY - drag.startY) > 6) {
+        drag.active = true;
+        document.body.style.cursor = 'grabbing';
+      }
+      if (drag.active) {
+        setDraggingPalette({ key: drag.key, x: ev.clientX, y: ev.clientY });
+      }
+    };
+
+    const onPointerUp = (ev: PointerEvent) => {
+      const drag = paletteDragRef.current;
+      if (!drag) return;
+      paletteDragRef.current = null;
+      setDraggingPalette(null);
+      document.body.style.cursor = '';
+
+      if (!drag.active) return;
+      suppressNextClickRef.current = true;
+      window.setTimeout(() => {
+        suppressNextClickRef.current = false;
+      }, 60);
+
+      const container = canvasContainerRef.current;
+      if (!container) return;
+      const rect = container.getBoundingClientRect();
+      const inside =
+        ev.clientX >= rect.left &&
+        ev.clientX <= rect.right &&
+        ev.clientY >= rect.top &&
+        ev.clientY <= rect.bottom;
+
+      if (inside) {
+        const curFigurines = useBoothStore.getState().globe.figurines;
+        if (!curFigurines[drag.key]) {
+          toggleFigurine(drag.key);
+        }
+        const targetId: DraggableFigurineId =
+          drag.key === 'trees' ? 'tree2' : (drag.key as DraggableFigurineId);
+        dropFigurineAtRef.current?.(targetId, ev.clientX, ev.clientY);
+        setSelectedFigurineId(targetId);
+      }
+    };
+
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+      document.body.style.cursor = '';
+    };
+  }, [isDesktop, toggleFigurine]);
+
+  const hasMovedFigurines = (Object.keys(DEFAULT_FIGURINE_POSITIONS) as DraggableFigurineId[]).some(
+    (id) => {
+      const cur = globe.figurinePositions[id];
+      const def = DEFAULT_FIGURINE_POSITIONS[id];
+      const rot = globe.figurineRotations[id] ?? 0;
+      return (
+        Math.abs(cur[0] - def[0]) > 0.01 ||
+        Math.abs(cur[1] - def[1]) > 0.01 ||
+        Math.abs(rot) > 0.01
+      );
+    },
+  );
+
+  const getFigurineCategory = (id: DraggableFigurineId): keyof GlobeFigurines =>
+    id.startsWith('tree') ? 'trees' : id.startsWith('gifts') ? 'gifts' : (id as keyof GlobeFigurines);
+
+  const selectedFigurineVisible =
+    selectedFigurineId !== null && globe.figurines[getFigurineCategory(selectedFigurineId)];
 
   const hasAnyPhoto = photos.some(Boolean);
 
@@ -269,17 +377,108 @@ export function SnowGlobeStep() {
                 camera={{ position: [0, 2.35, 10.1], fov: 38 }}
                 gl={{ preserveDrawingBuffer: true, antialias: true, alpha: true }}
                 style={{ width: '100%', height: '100%' }}
+                onPointerMissed={() => setSelectedFigurineId(null)}
               >
                 <SnowGlobeScene
                   exportGroupRef={exportGroupRef}
                   snapToFrontRef={snapToFrontRef}
+                  dropFigurineAtRef={dropFigurineAtRef}
                   forceSpinSpeed={recordSpinSpeed}
                   pauseAutoRotate={previewModalMode !== null}
                   cleanView={cleanView}
+                  allowFigurineDrag={isDesktop && !cleanView && previewModalMode === null}
+                  selectedFigurineId={selectedFigurineVisible ? selectedFigurineId : null}
+                  onSelectFigurine={setSelectedFigurineId}
                 />
               </Canvas>
             </WebGLErrorBoundary>
           </div>
+
+          {/* Unified studio rotation dock: Right vertical dock on Desktop (symmetrical with left dock), compact bottom bar on Mobile */}
+          {!cleanView && selectedFigurineVisible && selectedFigurineId && (() => {
+            const rawRad = globe.figurineRotations[selectedFigurineId] ?? 0;
+            const deg = Math.round((((rawRad * 180) / Math.PI + 540) % 360) - 180);
+            const pct = ((deg + 180) / 360) * 100;
+            const label = t.globe.figurines[getFigurineCategory(selectedFigurineId)];
+            const sliderBg = `linear-gradient(to right, #ecc44d 0%, #ecc44d ${pct}%, rgba(247, 243, 227, 0.18) ${pct}%, rgba(247, 243, 227, 0.18) 100%)`;
+
+            return (
+              <>
+                {/* Desktop: Right vertical dock matching Decorate & left SnowGlobe dock */}
+                <div className="absolute right-3.5 top-1/2 z-20 hidden -translate-y-1/2 flex-col items-center gap-2 rounded-lg border border-festive-cream/12 bg-pine-900/90 px-2 py-2.5 text-festive-cream shadow-lg backdrop-blur-sm md:flex">
+                  <RotateCw className="h-3.5 w-3.5 text-festive-gold" />
+                  <span className="max-w-[54px] truncate text-[10px] font-semibold text-festive-gold">
+                    {label}
+                  </span>
+
+                  <div className="flex h-28 w-6 items-center justify-center">
+                    <input
+                      type="range"
+                      min={-180}
+                      max={180}
+                      step={1}
+                      aria-label={lang === 'es' ? 'Rotar figura' : 'Rotate figurine'}
+                      value={deg}
+                      onChange={(e) => {
+                        const nextDeg = Number(e.target.value);
+                        setFigurineRotation(selectedFigurineId, (nextDeg * Math.PI) / 180);
+                      }}
+                      style={{ background: sliderBg }}
+                      className="festive-slider w-24 -rotate-90"
+                    />
+                  </div>
+
+                  <span className="font-mono text-[10px] font-semibold text-festive-cream/85">
+                    {deg}°
+                  </span>
+
+                  <div className="h-px w-7 bg-festive-cream/15" />
+
+                  <button
+                    type="button"
+                    aria-label={lang === 'es' ? 'Cerrar selección' : 'Deselect'}
+                    onClick={() => setSelectedFigurineId(null)}
+                    className="rounded p-1 text-festive-cream/65 transition hover:bg-white/10 hover:text-white"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                {/* Mobile: Compact bottom bar */}
+                <div className="absolute bottom-3 left-1/2 z-20 flex w-[calc(100%-1.5rem)] max-w-[330px] -translate-x-1/2 items-center gap-2.5 rounded-lg border border-festive-cream/12 bg-pine-900/90 px-3 py-2 text-xs text-festive-cream shadow-lg backdrop-blur-sm md:hidden">
+                  <div className="flex shrink-0 items-center gap-1.5 text-festive-gold">
+                    <RotateCw className="h-3.5 w-3.5" />
+                    <span className="font-semibold">{label}</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={-180}
+                    max={180}
+                    step={1}
+                    aria-label={lang === 'es' ? 'Rotar figura' : 'Rotate figurine'}
+                    value={deg}
+                    onChange={(e) => {
+                      const nextDeg = Number(e.target.value);
+                      setFigurineRotation(selectedFigurineId, (nextDeg * Math.PI) / 180);
+                    }}
+                    style={{ background: sliderBg }}
+                    className="festive-slider w-full"
+                  />
+                  <span className="w-9 shrink-0 text-right font-mono text-[11px] font-semibold text-festive-cream/85">
+                    {deg}°
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={lang === 'es' ? 'Cerrar selección' : 'Deselect'}
+                    onClick={() => setSelectedFigurineId(null)}
+                    className="shrink-0 rounded p-1 text-festive-cream/65 transition hover:bg-white/10 hover:text-white"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </>
+            );
+          })()}
         </div>
       </div>
 
@@ -384,28 +583,54 @@ export function SnowGlobeStep() {
 
               {/* Figurines Visual Icon Cards (matching Decorate sticker/brush cards) */}
               <div>
-                <span className="mb-2 block text-xs font-semibold uppercase tracking-wider text-festive-cream/70">
-                  {t.globe.figurinesTitle}
-                </span>
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <span className="block text-xs font-semibold uppercase tracking-wider text-festive-cream/70">
+                    {t.globe.figurinesTitle}
+                  </span>
+                  {hasMovedFigurines && (
+                    <button
+                      type="button"
+                      onClick={resetFigurinePositions}
+                      className="hidden items-center gap-1 text-[11px] font-medium text-festive-gold/85 underline decoration-festive-gold/40 underline-offset-4 transition hover:text-amber-200 md:inline-flex"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      <span>{t.common.reset}</span>
+                    </button>
+                  )}
+                </div>
+                <p className="mb-2 hidden text-[11px] text-festive-cream/55 md:block">
+                  {lang === 'es'
+                    ? 'Toca o arrastra una figura hacia la esfera; haz clic dentro para moverla o girarla.'
+                    : 'Click or drag a figurine into the globe; click inside to move or rotate.'}
+                </p>
                 <div className="grid grid-cols-4 gap-2">
-                  {FIGURINE_ITEMS.map(({ key, icon: Icon }) => {
+                  {FIGURINE_KEYS.map((key) => {
                     const enabled = globe.figurines[key];
                     return (
                       <button
                         key={key}
                         type="button"
+                        onPointerDown={(e) => {
+                          if (!isDesktop || e.pointerType === 'touch' || e.button !== 0) return;
+                          paletteDragRef.current = {
+                            key,
+                            startX: e.clientX,
+                            startY: e.clientY,
+                            active: false,
+                          };
+                        }}
                         aria-pressed={enabled}
-                        onClick={() => toggleFigurine(key)}
-                        className={`flex flex-col items-center justify-center gap-1 rounded-lg border py-2.5 text-[11px] font-medium transition ${
+                        onClick={() => {
+                          if (suppressNextClickRef.current) return;
+                          toggleFigurine(key);
+                        }}
+                        className={`group relative flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-[11px] font-medium transition ${
                           enabled
-                            ? 'border-festive-gold/70 bg-pine-950/90 text-festive-cream'
-                            : 'border-festive-cream/10 bg-pine-950/35 text-festive-cream/40 hover:border-festive-cream/25 hover:text-festive-cream/75'
-                        }`}
+                            ? 'bg-pine-800/95 text-festive-cream shadow-md'
+                            : 'bg-pine-950/60 text-festive-cream/90 hover:bg-pine-900/85'
+                        } ${isDesktop ? 'cursor-grab active:cursor-grabbing' : ''}`}
                       >
-                        <Icon
-                          className={`h-4 w-4 ${enabled ? 'text-festive-gold' : 'text-festive-cream/35'}`}
-                          strokeWidth={1.8}
-                        />
+                        <FigurineIcon type={key} active={enabled} />
                         <span>{t.globe.figurines[key]}</span>
                       </button>
                     );
@@ -458,6 +683,17 @@ export function SnowGlobeStep() {
             </div>
           </div>
         </aside>
+      )}
+
+      {/* Crisp transparent floating figurine while dragging from panel on Desktop */}
+      {draggingPalette && (
+        <div
+          aria-hidden="true"
+          style={{ left: draggingPalette.x, top: draggingPalette.y }}
+          className="pointer-events-none fixed z-[70] -translate-x-1/2 -translate-y-1/2 scale-150 drop-shadow-[0_10px_18px_rgba(0,0,0,0.55)]"
+        >
+          <FigurineIcon type={draggingPalette.key} />
+        </div>
       )}
 
       {/* 9:16 Story Preview Modal (Photo & Video with individual text/border toggles) */}
