@@ -55,6 +55,7 @@ export function SnowGlobeStep() {
   const setGlobeCaption = useBoothStore((s) => s.setGlobeCaption);
   const updateGlobe = useBoothStore((s) => s.updateGlobe);
   const toggleFigurine = useBoothStore((s) => s.toggleFigurine);
+  const enableAllFigurines = useBoothStore((s) => s.enableAllFigurines);
   const setFigurineRotation = useBoothStore((s) => s.setFigurineRotation);
   const resetFigurinePositions = useBoothStore((s) => s.resetFigurinePositions);
   const triggerShake = useBoothStore((s) => s.triggerShake);
@@ -96,6 +97,13 @@ export function SnowGlobeStep() {
     mq.addEventListener('change', sync);
     return () => mq.removeEventListener('change', sync);
   }, []);
+
+  // Mobile-only: ensure all 3D figurines are preloaded when arriving at the Snow Globe step
+  useEffect(() => {
+    if (!isDesktop && !globe.hasCustomizedFigurines) {
+      enableAllFigurines();
+    }
+  }, [isDesktop, globe.hasCustomizedFigurines, enableAllFigurines]);
 
   useEffect(() => {
     if (!isDesktop) return;
