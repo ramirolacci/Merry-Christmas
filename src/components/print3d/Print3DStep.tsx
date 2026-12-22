@@ -216,17 +216,9 @@ export function Print3DStep() {
           </div>
         </div>
 
-        {/* Discreet native-app-style version & agency credit on Mobile (< md) */}
+        {/* Discreet native-app-style version on Mobile (< md) */}
         <p className="mt-4 text-center text-[11px] text-festive-cream/45 md:hidden">
-          Merry Globe v1.0 · {lang === 'es' ? 'Desarrollada por ' : 'Developed by '}
-          <a
-            href="https://waveframe.com.ar/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-medium text-festive-cream/75 underline decoration-festive-cream/25 underline-offset-4 transition hover:text-festive-gold"
-          >
-            WaveFrame Studio
-          </a>
+          Merry Globe v1.0
         </p>
       </div>
     </section>
