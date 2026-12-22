@@ -113,4 +113,20 @@ describe('useBoothStore', () => {
     expect(zoomed.sw).toBeCloseTo(450, 1);
     expect(zoomed.sh).toBeCloseTo(337.5, 1);
   });
+
+  it('keeps strip caption and 3D globe engraving independent and tracks figurine customization', () => {
+    const store = useBoothStore.getState();
+    store.setCaption('Tira Familiar');
+    store.setGlobeCaption('Navidad 2026');
+    expect(useBoothStore.getState().caption).toBe('Tira Familiar');
+    expect(useBoothStore.getState().globeCaption).toBe('Navidad 2026');
+
+    store.enableAllFigurines();
+    const all = useBoothStore.getState().globe.figurines;
+    expect(Object.values(all).every(Boolean)).toBe(true);
+    expect(useBoothStore.getState().globe.hasCustomizedFigurines).toBe(true);
+
+    store.toggleFigurine('reindeer');
+    expect(useBoothStore.getState().globe.figurines.reindeer).toBe(false);
+  });
 });

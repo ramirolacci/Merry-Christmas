@@ -78,6 +78,7 @@ export function StoryPreviewModal({
 
   // Always snap globe dead-center front before capturing the live 9:16 preview (deferred 1 frame for silky animation)
   useEffect(() => {
+    if (isRecording) return;
     const rafId = requestAnimationFrame(() => {
       onSnapToFront();
       const glCanvas = getWebglCanvas();
@@ -93,7 +94,17 @@ export function StoryPreviewModal({
       setPhotoPreviewUrl(url);
     });
     return () => cancelAnimationFrame(rafId);
-  }, [onSnapToFront, getWebglCanvas, caption, lang, showTitle, showSubtitle, showBorder, showWatermark]);
+  }, [
+    isRecording,
+    onSnapToFront,
+    getWebglCanvas,
+    caption,
+    lang,
+    showTitle,
+    showSubtitle,
+    showBorder,
+    showWatermark,
+  ]);
 
   useEffect(() => {
     return () => {

@@ -58,6 +58,7 @@ export function SnapStep() {
   const slotFileInputRef = useRef<HTMLInputElement | null>(null);
   const segmenterRef = useRef<ImageSegmenter | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const isMountedRef = useRef(true);
 
   const dragRef = useRef<{
     slot: number;
@@ -161,7 +162,13 @@ export function SnapStep() {
     setCameraActive(false);
   }, []);
 
-  useEffect(() => stopCamera, [stopCamera]);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      stopCamera();
+    };
+  }, [stopCamera]);
 
   const startCamera = useCallback(async (): Promise<boolean> => {
     setCameraError(null);
@@ -275,16 +282,22 @@ export function SnapStep() {
 
       setIsCapturingSequence(true);
       for (const slot of slotsToCapture) {
+        if (!isMountedRef.current) break;
         setSelectedSlot(slot);
         for (let count = 3; count >= 1; count--) {
+          if (!isMountedRef.current) break;
           setCountdown(count);
           await new Promise((r) => setTimeout(r, 800));
         }
+        if (!isMountedRef.current) break;
         setCountdown(null);
         snapCurrentCanvas(slot);
         await new Promise((r) => setTimeout(r, 450));
       }
-      setIsCapturingSequence(false);
+      if (isMountedRef.current) {
+        setCountdown(null);
+        setIsCapturingSequence(false);
+      }
     },
     [cameraActive, isCapturingSequence, setSelectedSlot, snapCurrentCanvas, startCamera],
   );
@@ -320,27 +333,39 @@ export function SnapStep() {
     const files = Array.from(e.target.files ?? []).slice(0, 4);
     if (files.length === 0) return;
 
-    let slotIdx = selectedSlot;
-    for (const file of files) {
-      const rawUrl = await readFileAsFullDataUrl(file);
-      const target = slotIdx;
-      setRawPhoto(target, rawUrl);
-      await bakeSlot(target, { raw: rawUrl, crop: { ...DEFAULT_CROP } });
-      slotIdx = (slotIdx + 1) % 4;
+    try {
+      let slotIdx = selectedSlot;
+      for (const file of files) {
+        try {
+          const rawUrl = await readFileAsFullDataUrl(file);
+          const target = slotIdx;
+          setRawPhoto(target, rawUrl);
+          await bakeSlot(target, { raw: rawUrl, crop: { ...DEFAULT_CROP } });
+          slotIdx = (slotIdx + 1) % 4;
+        } catch {
+          // Skip unreadable or unsupported image files without breaking remaining uploads
+        }
+      }
+      setSelectedSlot(slotIdx);
+    } finally {
+      e.target.value = '';
     }
-    setSelectedSlot(slotIdx);
-    e.target.value = '';
   };
 
   const handleSingleSlotUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || uploadTargetSlot === null) return;
-    const rawUrl = await readFileAsFullDataUrl(file);
     const target = uploadTargetSlot;
-    setRawPhoto(target, rawUrl);
-    await bakeSlot(target, { raw: rawUrl, crop: { ...DEFAULT_CROP } });
-    setUploadTargetSlot(null);
-    e.target.value = '';
+    try {
+      const rawUrl = await readFileAsFullDataUrl(file);
+      setRawPhoto(target, rawUrl);
+      await bakeSlot(target, { raw: rawUrl, crop: { ...DEFAULT_CROP } });
+    } catch {
+      // Ignore unreadable image files safely
+    } finally {
+      setUploadTargetSlot(null);
+      e.target.value = '';
+    }
   };
 
   // Selecting a backdrop automatically enables/disables AI backdrop and applies it to the active slot's photo!

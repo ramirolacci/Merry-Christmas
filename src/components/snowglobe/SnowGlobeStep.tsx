@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import type * as THREE from 'three';
 import {
@@ -211,8 +211,14 @@ export function SnowGlobeStep() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [cleanView]);
 
-  const getWebglCanvas = (): HTMLCanvasElement | null =>
-    canvasContainerRef.current?.querySelector('canvas') ?? null;
+  const getWebglCanvas = useCallback(
+    (): HTMLCanvasElement | null => canvasContainerRef.current?.querySelector('canvas') ?? null,
+    [],
+  );
+
+  const handleSnapToFront = useCallback(() => {
+    snapToFrontRef.current?.();
+  }, []);
 
   const handleNativeSharePhoto = async () => {
     snapToFrontRef.current?.();
@@ -679,7 +685,7 @@ export function SnowGlobeStep() {
           lang={lang}
           caption={globeCaption}
           getWebglCanvas={getWebglCanvas}
-          onSnapToFront={() => snapToFrontRef.current?.()}
+          onSnapToFront={handleSnapToFront}
           onStartVideoSpin={setRecordSpinSpeed}
           onTriggerShake={triggerShake}
           onClose={() => setPreviewModalMode(null)}
