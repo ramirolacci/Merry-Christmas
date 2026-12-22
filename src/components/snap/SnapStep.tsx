@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Camera,
   CameraOff,
+  SwitchCamera,
   Upload,
   Aperture,
   Trash2,
@@ -68,6 +69,7 @@ export function SnapStep() {
   } | null>(null);
 
   const [cameraActive, setCameraActive] = useState(false);
+  const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user');
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [segStatus, setSegStatus] = useState<SegmenterStatus>('idle');
   const [processingSlots, setProcessingSlots] = useState<Record<number, boolean>>({});
@@ -163,33 +165,50 @@ export function SnapStep() {
 
   useEffect(() => stopCamera, [stopCamera]);
 
-  const startCamera = useCallback(async (): Promise<boolean> => {
-    setCameraError(null);
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setCameraError(t.snap.cameraError);
-      return false;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          width: { ideal: 960 },
-          height: { ideal: 720 },
-          facingMode: 'user',
-        },
-        audio: false,
-      });
-      streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
+  const startCamera = useCallback(
+    async (overrideMode?: 'user' | 'environment'): Promise<boolean> => {
+      const targetMode = overrideMode ?? facingMode;
+      setCameraError(null);
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setCameraError(t.snap.cameraError);
+        return false;
       }
-      setCameraActive(true);
-      return true;
-    } catch {
-      setCameraError(t.snap.cameraError);
-      return false;
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((tr) => tr.stop());
+        streamRef.current = null;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            width: { ideal: 960 },
+            height: { ideal: 720 },
+            facingMode: { ideal: targetMode },
+          },
+          audio: false,
+        });
+        streamRef.current = stream;
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          await videoRef.current.play();
+        }
+        setCameraActive(true);
+        return true;
+      } catch {
+        setCameraError(t.snap.cameraError);
+        return false;
+      }
+    },
+    [facingMode, t.snap.cameraError],
+  );
+
+  const handleSwitchCamera = async () => {
+    if (isCapturingSequence) return;
+    const nextMode: 'user' | 'environment' = facingMode === 'user' ? 'environment' : 'user';
+    setFacingMode(nextMode);
+    if (cameraActive) {
+      await startCamera(nextMode);
     }
-  }, [t.snap.cameraError]);
+  };
 
   // Live camera + AI backdrop render loop
   useEffect(() => {
@@ -205,6 +224,7 @@ export function SnapStep() {
         backdrop.draw(ctx, CAM_W, CAM_H, timeSec);
 
         const video = videoRef.current;
+        const shouldMirror = facingMode === 'user' && mirrorCamera;
         if (cameraActive && video && video.readyState >= 2) {
           const useAi =
             aiSegmentationEnabled &&
@@ -229,7 +249,7 @@ export function SnapStep() {
                     data,
                     mask.width,
                     mask.height,
-                    mirrorCamera,
+                    shouldMirror,
                   );
                 }
                 result.close();
@@ -237,10 +257,10 @@ export function SnapStep() {
                 ctx.drawImage(personCanvasRef.current, 0, 0, CAM_W, CAM_H);
               }
             } catch {
-              drawRawVideo(ctx, video, mirrorCamera);
+              drawRawVideo(ctx, video, shouldMirror);
             }
           } else {
-            drawRawVideo(ctx, video, mirrorCamera);
+            drawRawVideo(ctx, video, shouldMirror);
           }
         }
       }
@@ -249,7 +269,7 @@ export function SnapStep() {
 
     animId = requestAnimationFrame(renderFrame);
     return () => cancelAnimationFrame(animId);
-  }, [cameraActive, currentBackdropId, aiSegmentationEnabled, mirrorCamera]);
+  }, [cameraActive, currentBackdropId, aiSegmentationEnabled, mirrorCamera, facingMode]);
 
   const snapCurrentCanvas = useCallback(
     (slotIndex: number) => {
@@ -513,7 +533,7 @@ export function SnapStep() {
 
                 <button
                   type="button"
-                  onClick={startCamera}
+                  onClick={() => startCamera()}
                   className="mt-5 inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-festive-gold px-6 py-3 font-display text-[15px] font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 active:scale-[0.98] md:min-h-0 md:rounded-lg md:text-sm"
                 >
                   <Camera className="h-4 w-4" />
@@ -540,23 +560,35 @@ export function SnapStep() {
               </div>
             )}
 
-            {/* Minimal top HUD when camera is active */}
+            {/* Minimal top HUD + Mobile front/rear camera switch when camera is active */}
             {cameraActive && (
-              <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between bg-gradient-to-b from-black/60 to-transparent px-4 py-3 text-xs text-festive-cream">
-                <span className="flex items-center gap-2 font-medium">
-                  <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                  {t.snap.photoSlot} {selectedSlot + 1} / 4
-                </span>
-                {aiSegmentationEnabled && currentBackdropId !== 'none' && (
-                  <span className="text-festive-cream/90">
-                    {segStatus === 'loading'
-                      ? t.snap.aiLoading
-                      : segStatus === 'ready'
-                        ? t.snap.aiReady
-                        : t.snap.aiFallback}
+              <>
+                <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between bg-gradient-to-b from-black/60 to-transparent px-4 py-3 text-xs text-festive-cream">
+                  <span className="flex items-center gap-2 font-medium">
+                    <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                    {t.snap.photoSlot} {selectedSlot + 1} / 4
                   </span>
-                )}
-              </div>
+                  {aiSegmentationEnabled && currentBackdropId !== 'none' && (
+                    <span className="text-festive-cream/90">
+                      {segStatus === 'loading'
+                        ? t.snap.aiLoading
+                        : segStatus === 'ready'
+                          ? t.snap.aiReady
+                          : t.snap.aiFallback}
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  disabled={isCapturingSequence}
+                  onClick={handleSwitchCamera}
+                  aria-label={lang === 'es' ? 'Cambiar cámara' : 'Switch camera'}
+                  title={lang === 'es' ? 'Cambiar cámara' : 'Switch camera'}
+                  className="absolute bottom-3 right-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-festive-cream/25 bg-pine-950/75 text-festive-cream shadow-md backdrop-blur-md transition active:scale-90 disabled:opacity-45 md:hidden"
+                >
+                  <SwitchCamera className="h-4 w-4 text-festive-gold" />
+                </button>
+              </>
             )}
           </div>
 
@@ -640,7 +672,7 @@ export function SnapStep() {
                 </span>
               </button>
 
-              {cameraActive && (
+              {cameraActive && facingMode === 'user' && (
                 <button
                   type="button"
                   role="switch"
