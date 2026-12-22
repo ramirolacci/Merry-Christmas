@@ -572,10 +572,14 @@ export function SnowGlobeScene({
   useEffect(() => {
     if (!snapToFrontRef) return;
     snapToFrontRef.current = () => {
-      camera.position.set(0, 2.35, 10.1);
-      camera.lookAt(0, 0.58, 0);
+      const aspect = size.width && size.height ? size.width / size.height : 1;
+      const target = new THREE.Vector3(0, 0.58, 0);
+      const idealDist = Math.max(10.2, 8.8 / Math.max(0.35, aspect));
+      const frontDir = new THREE.Vector3(0, 1.77, 10.1).normalize();
+      camera.position.copy(target).addScaledVector(frontDir, idealDist);
+      camera.lookAt(target);
       if (controlsRef.current) {
-        controlsRef.current.target.set(0, 0.58, 0);
+        controlsRef.current.target.copy(target);
         controlsRef.current.update();
       }
       if (rootGroupRef.current) {
@@ -587,7 +591,7 @@ export function SnowGlobeScene({
     return () => {
       snapToFrontRef.current = null;
     };
-  }, [snapToFrontRef, camera, gl, scene]);
+  }, [snapToFrontRef, camera, gl, scene, size.width, size.height]);
 
   // Animate gentle glass-globe sway + smooth recording spin
   useFrame(({ clock }, delta) => {

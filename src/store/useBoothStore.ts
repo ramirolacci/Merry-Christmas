@@ -86,6 +86,7 @@ export interface GlobeConfig {
   shakeCount: number;
   showWatermark: boolean;
   figurines: GlobeFigurines;
+  hasCustomizedFigurines: boolean;
   figurinePositions: Record<DraggableFigurineId, [number, number]>;
   figurineRotations: Record<DraggableFigurineId, number>;
 }
@@ -161,6 +162,7 @@ export interface BoothState {
 
   updateGlobe: (patch: Partial<GlobeConfig>) => void;
   toggleFigurine: (key: keyof GlobeFigurines) => void;
+  enableAllFigurines: () => void;
   setFigurinePosition: (id: DraggableFigurineId, pos: [number, number]) => void;
   setFigurineRotation: (id: DraggableFigurineId, rad: number) => void;
   rotateFigurine: (id: DraggableFigurineId, deltaRad: number) => void;
@@ -174,6 +176,22 @@ const detectDefaultLanguage = (): Language => {
   }
   return 'es';
 };
+
+const isMobileViewport = (): boolean =>
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? !window.matchMedia('(min-width: 768px)').matches
+    : false;
+
+const createInitialFigurines = (allEnabled: boolean): GlobeFigurines => ({
+  trees: allEnabled,
+  reindeer: allEnabled,
+  house: allEnabled,
+  penguin: allEnabled,
+  snowman: allEnabled,
+  candle: allEnabled,
+  gifts: allEnabled,
+  lantern: allEnabled,
+});
 
 export const useBoothStore = create<BoothState>((set) => ({
   language: detectDefaultLanguage(),
@@ -210,16 +228,8 @@ export const useBoothStore = create<BoothState>((set) => ({
     autoRotate: true,
     shakeCount: 0,
     showWatermark: true,
-    figurines: {
-      trees: false,
-      reindeer: false,
-      house: false,
-      penguin: false,
-      snowman: false,
-      candle: false,
-      gifts: false,
-      lantern: false,
-    },
+    figurines: createInitialFigurines(isMobileViewport()),
+    hasCustomizedFigurines: false,
     figurinePositions: { ...DEFAULT_FIGURINE_POSITIONS },
     figurineRotations: { ...DEFAULT_FIGURINE_ROTATIONS },
   },
@@ -359,10 +369,20 @@ export const useBoothStore = create<BoothState>((set) => ({
     set((state) => ({
       globe: {
         ...state.globe,
+        hasCustomizedFigurines: true,
         figurines: {
           ...state.globe.figurines,
           [key]: !state.globe.figurines[key],
         },
+      },
+    })),
+
+  enableAllFigurines: () =>
+    set((state) => ({
+      globe: {
+        ...state.globe,
+        hasCustomizedFigurines: true,
+        figurines: createInitialFigurines(true),
       },
     })),
 

@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
 import { LoadingScreen } from './components/layout/LoadingScreen';
@@ -21,6 +21,13 @@ const Print3DStep = lazy(() =>
 
 export default function App() {
   const activeStep = useBoothStore((s) => s.activeStep);
+
+  // Start each step cleanly at the top of the screen (especially natural on Mobile)
+  useEffect(() => {
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo(0, 0);
+    }
+  }, [activeStep]);
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-x-hidden">

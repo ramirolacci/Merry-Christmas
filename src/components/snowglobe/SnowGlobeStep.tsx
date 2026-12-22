@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import type * as THREE from 'three';
 import {
@@ -55,6 +55,7 @@ export function SnowGlobeStep() {
   const setGlobeCaption = useBoothStore((s) => s.setGlobeCaption);
   const updateGlobe = useBoothStore((s) => s.updateGlobe);
   const toggleFigurine = useBoothStore((s) => s.toggleFigurine);
+  const enableAllFigurines = useBoothStore((s) => s.enableAllFigurines);
   const setFigurineRotation = useBoothStore((s) => s.setFigurineRotation);
   const resetFigurinePositions = useBoothStore((s) => s.resetFigurinePositions);
   const triggerShake = useBoothStore((s) => s.triggerShake);
@@ -96,6 +97,13 @@ export function SnowGlobeStep() {
     mq.addEventListener('change', sync);
     return () => mq.removeEventListener('change', sync);
   }, []);
+
+  // Mobile-only: ensure all 3D figurines are preloaded when arriving at the Snow Globe step
+  useEffect(() => {
+    if (!isDesktop && !globe.hasCustomizedFigurines) {
+      enableAllFigurines();
+    }
+  }, [isDesktop, globe.hasCustomizedFigurines, enableAllFigurines]);
 
   useEffect(() => {
     if (!isDesktop) return;
@@ -203,8 +211,14 @@ export function SnowGlobeStep() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [cleanView]);
 
-  const getWebglCanvas = (): HTMLCanvasElement | null =>
-    canvasContainerRef.current?.querySelector('canvas') ?? null;
+  const getWebglCanvas = useCallback(
+    (): HTMLCanvasElement | null => canvasContainerRef.current?.querySelector('canvas') ?? null,
+    [],
+  );
+
+  const handleSnapToFront = useCallback(() => {
+    snapToFrontRef.current?.();
+  }, []);
 
   const handleNativeSharePhoto = async () => {
     snapToFrontRef.current?.();
@@ -671,7 +685,7 @@ export function SnowGlobeStep() {
           lang={lang}
           caption={globeCaption}
           getWebglCanvas={getWebglCanvas}
-          onSnapToFront={() => snapToFrontRef.current?.()}
+          onSnapToFront={handleSnapToFront}
           onStartVideoSpin={setRecordSpinSpeed}
           onTriggerShake={triggerShake}
           onClose={() => setPreviewModalMode(null)}
