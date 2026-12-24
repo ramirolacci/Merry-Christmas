@@ -7,8 +7,10 @@ import { useTranslation } from '../../i18n/useTranslation';
 import {
   exportGlobeToGlb,
   exportGlobeToStl,
+  shareOrDownloadFile,
   triggerBlobDownload,
 } from '../../utils/export3d';
+import { isInAppBrowser } from '../../utils/inAppBrowser';
 import { SnowGlobeScene } from '../snowglobe/SnowGlobeScene';
 import { WebGLErrorBoundary } from '../snowglobe/WebGLErrorBoundary';
 
@@ -35,7 +37,12 @@ export function Print3DStep() {
     setExportingType('glb');
     try {
       const blob = await exportGlobeToGlb(exportGroupRef.current);
-      triggerBlobDownload(blob, `merry-globe-${Date.now()}.glb`);
+      const filename = `merry-globe-${Date.now()}.glb`;
+      if (isInAppBrowser()) {
+        await shareOrDownloadFile(blob, filename, 'Merry Globe 3D', globeCaption || 'Merry Globe');
+      } else {
+        triggerBlobDownload(blob, filename);
+      }
     } finally {
       setExportingType(null);
     }
@@ -46,7 +53,12 @@ export function Print3DStep() {
     setExportingType('stl');
     try {
       const blob = await exportGlobeToStl(exportGroupRef.current);
-      triggerBlobDownload(blob, `merry-globe-printable-${Date.now()}.stl`);
+      const filename = `merry-globe-printable-${Date.now()}.stl`;
+      if (isInAppBrowser()) {
+        await shareOrDownloadFile(blob, filename, 'Merry Globe 3D Print', globeCaption || 'Merry Globe');
+      } else {
+        triggerBlobDownload(blob, filename);
+      }
     } finally {
       setExportingType(null);
     }

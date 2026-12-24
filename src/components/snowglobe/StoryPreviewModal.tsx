@@ -9,6 +9,7 @@ import {
   triggerBlobDownload,
   type RecordedVideoResult,
 } from '../../utils/export3d';
+import { isInAppBrowser } from '../../utils/inAppBrowser';
 
 interface StoryPreviewModalProps {
   mode: 'photo' | 'video';
@@ -163,18 +164,37 @@ export function StoryPreviewModal({
     }
   };
 
+  const inApp = isInAppBrowser();
+
   const handleDownload = async () => {
     if (mode === 'video' && videoResult) {
-      triggerBlobDownload(
-        videoResult.blob,
-        `merry-globe-story-${Date.now()}.${videoResult.extension}`,
-      );
+      const filename = `merry-globe-story-${Date.now()}.${videoResult.extension}`;
+      if (inApp) {
+        await shareOrDownloadFile(
+          videoResult.blob,
+          filename,
+          'Merry Globe 3D',
+          caption || 'Happy Holidays 2026',
+        );
+        return;
+      }
+      triggerBlobDownload(videoResult.blob, filename);
       return;
     }
     if (photoPreviewUrl) {
       const res = await fetch(photoPreviewUrl);
       const blob = await res.blob();
-      triggerBlobDownload(blob, `merry-globe-story-${Date.now()}.png`);
+      const filename = `merry-globe-story-${Date.now()}.png`;
+      if (inApp) {
+        await shareOrDownloadFile(
+          blob,
+          filename,
+          'Merry Globe 3D',
+          caption || 'Happy Holidays 2026',
+        );
+        return;
+      }
+      triggerBlobDownload(blob, filename);
     }
   };
 
@@ -311,7 +331,8 @@ export function StoryPreviewModal({
               <img
                 src={photoPreviewUrl}
                 alt="Story preview"
-                className="h-full w-full object-cover"
+                style={{ WebkitTouchCallout: 'default' }}
+                className="h-full w-full select-auto object-cover"
               />
             ) : null}
 
@@ -383,6 +404,18 @@ export function StoryPreviewModal({
             </div>
 
             {errorMsg && <p className="mt-2.5 text-xs text-amber-200">{errorMsg}</p>}
+
+            {inApp && (
+              <p className="mt-2.5 rounded-lg border border-festive-gold/25 bg-pine-950/70 px-2.5 py-2 text-[11px] leading-snug text-festive-cream/85">
+                {mode === 'video'
+                  ? isEs
+                    ? 'Tip: si Instagram bloquea la descarga, tocá Compartir o abrí la app en Safari/Chrome.'
+                    : 'Tip: if Instagram blocks downloads, tap Share or open the app in Safari/Chrome.'
+                  : isEs
+                    ? '¿No se descarga en Instagram? Mantené presionada la imagen arriba → Guardar en Fotos.'
+                    : 'Download blocked in Instagram? Long-press the image above → Save to Photos.'}
+              </p>
+            )}
           </div>
 
           <div className="mt-4 space-y-2 md:mt-6 md:space-y-2.5">

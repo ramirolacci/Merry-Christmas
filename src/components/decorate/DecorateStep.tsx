@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Undo2,
   Redo2,
   Trash2,
   Download,
+  Share2,
+  X,
   ZoomIn,
   ZoomOut,
   Maximize2,
@@ -33,6 +36,8 @@ import {
   triggerDownload,
 } from '../../utils/canvasRender';
 import { generateDemoPhotos } from '../../utils/demoPhotos';
+import { shareOrDownloadFile } from '../../utils/export3d';
+import { isInAppBrowser } from '../../utils/inAppBrowser';
 import { BrushPreview } from './BrushPreview';
 
 const BRUSH_LIST: BrushType[] = ['glossy', 'candy', 'polka', 'glitter', 'lights', 'eraser'];
@@ -100,6 +105,7 @@ export function DecorateStep() {
     typeof window !== 'undefined' ? window.innerWidth < 1024 : false,
   );
   const [isSaving, setIsSaving] = useState(false);
+  const [inAppStripPreview, setInAppStripPreview] = useState<string | null>(null);
   const [liveTick, setLiveTick] = useState(0);
   const [showSizePopup, setShowSizePopup] = useState(false);
   const sizePopupTimerRef = useRef<number | null>(null);
@@ -311,10 +317,26 @@ export function DecorateStep() {
         stickers,
         showWatermark,
       });
+      if (isInAppBrowser()) {
+        setInAppStripPreview(dataUrl);
+        return;
+      }
       triggerDownload(dataUrl, `merry-globe-strip-${Date.now()}.png`);
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const handleShareStripInApp = async () => {
+    if (!inAppStripPreview) return;
+    const res = await fetch(inAppStripPreview);
+    const blob = await res.blob();
+    await shareOrDownloadFile(
+      blob,
+      `merry-globe-strip-${Date.now()}.png`,
+      'Merry Globe',
+      caption || 'Happy Holidays 2026',
+    );
   };
 
   const filteredAssets = STICKER_ASSETS.filter((a) =>
@@ -884,6 +906,62 @@ export function DecorateStep() {
           </div>
         </div>
       </aside>
+
+      {/* In-App Browser (Instagram/TikTok) long-press + native share fallback modal for strip PNG */}
+      {inAppStripPreview &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setInAppStripPreview(null);
+            }}
+            className="fixed inset-0 z-[60] flex items-end justify-center bg-pine-950/85 backdrop-blur-sm sm:items-center sm:p-4"
+          >
+            <div className="studio-surface flex max-h-[92dvh] w-full max-w-sm flex-col overflow-hidden rounded-t-3xl sm:rounded-2xl">
+              <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-festive-cream/25 sm:hidden" />
+              <div className="flex items-center justify-between border-b border-festive-cream/10 px-5 py-3">
+                <h3 className="font-festive text-xl text-festive-cream">
+                  {lang === 'es' ? 'Guardar tu tira' : 'Save your photo strip'}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setInAppStripPreview(null)}
+                  aria-label={lang === 'es' ? 'Cerrar' : 'Close'}
+                  className="rounded-lg p-1.5 text-festive-cream/70 transition hover:bg-white/10 hover:text-white"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <div className="flex min-h-0 flex-1 items-center justify-center bg-pine-950/75 p-4">
+                <img
+                  src={inAppStripPreview}
+                  alt={lang === 'es' ? 'Tira navideña lista para guardar' : 'Holiday photo strip'}
+                  style={{ WebkitTouchCallout: 'default' }}
+                  className="max-h-[54dvh] w-auto select-auto rounded-lg shadow-2xl ring-1 ring-white/15"
+                />
+              </div>
+
+              <div className="space-y-3 border-t border-festive-cream/10 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3.5">
+                <p className="text-center text-xs leading-relaxed text-festive-cream/85">
+                  {lang === 'es'
+                    ? 'Mantené presionada la imagen arriba y tocá "Guardar en Fotos", o usá el botón de compartir.'
+                    : 'Long-press the image above and tap "Save to Photos", or use the Share button below.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={handleShareStripInApp}
+                  className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-festive-gold px-4 py-3 font-display text-[15px] font-bold text-pine-950 shadow-glow transition hover:bg-amber-300 active:scale-[0.98]"
+                >
+                  <Share2 className="h-4 w-4" />
+                  <span>{lang === 'es' ? 'Guardar / Compartir' : 'Save / Share'}</span>
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
     </section>
   );
 }

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
+import { InAppBrowserBanner } from './components/layout/InAppBrowserBanner';
 import { LoadingScreen } from './components/layout/LoadingScreen';
 import { MobileTabBar } from './components/layout/MobileTabBar';
 import { SnowfallBg } from './components/layout/SnowfallBg';
@@ -32,6 +33,7 @@ export default function App() {
   return (
     <div className="relative flex min-h-screen flex-col overflow-x-hidden">
       <SnowfallBg />
+      <InAppBrowserBanner />
       <Header />
 
       <main className="relative mx-auto flex w-full max-w-[1380px] flex-1 flex-col px-3 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pt-5 md:pb-10 md:pt-6 lg:px-8">
